@@ -6,14 +6,37 @@ plotting capabilities with matplotlib, plotly, and seaborn integration.
 """
 
 __version__ = "0.9.0"
-__author__ = "nflverse"
+__author__ = "Joel Feinberg"
 
 # Core functionality
+from .charts import (
+    add_attribution_footer,
+    apply_publication_theme,
+    plot_epa_scatter,
+    plot_team_dumbbell,
+    plot_team_tiers,
+)
+from .core.assets import AssetStore
 from .core.colors import NFL_TEAM_COLORS, NFLColorPalette, get_team_colors
 from .core.logos import NFLAssetManager, get_available_teams
 
 # High-level plotting functions
 from .core.plotting import plot_player_comparison, plot_team_stats
+from .core.registry import (
+    PlayerResolver,
+    TeamInfo,
+    TeamRegistry,
+    get_player_resolver,
+    get_team_registry,
+)
+from .core.transforms import (
+    ImageTransform,
+    apply_transform,
+    compute_offset_zoom,
+    compute_perceptual_size,
+    contrast_text_color,
+    resolve_dark_mode_color,
+)
 
 # Enhanced URL management
 from .core.urls import (
@@ -57,6 +80,8 @@ from .matplotlib.artists import (
 from .matplotlib.elements import (
     add_logo_to_colorbar,
     add_logo_watermark,
+    add_player_headshot,
+    add_team_wordmark,
     create_logo_legend,
     create_team_comparison_axes,
     replace_legend_text_with_logos,
@@ -89,10 +114,16 @@ from .pandas.styling import (
 
 __all__ = [
     "NFL_TEAM_COLORS",
+    "AssetStore",
     "AssetURLManager",
+    "ImageTransform",
     "NFLAssetManager",
     "NFLColorPalette",
     "NFLTableStyler",
+    "PlayerResolver",
+    "TeamInfo",
+    "TeamRegistry",
+    "add_attribution_footer",
     "add_image_from_path",
     "add_images_from_paths",
     "add_iqr_lines",
@@ -106,12 +137,19 @@ __all__ = [
     "add_nfl_logo",
     "add_nfl_wordmark",
     "add_percentile_lines",
+    "add_player_headshot",
     "add_quantile_lines",
     "add_reference_band",
     "add_std_lines",
+    "add_team_wordmark",
     "apply_nfl_color_scale",
     "apply_nfl_theme",
+    "apply_publication_theme",
+    "apply_transform",
     "clear_all_cache",
+    "compute_offset_zoom",
+    "compute_perceptual_size",
+    "contrast_text_color",
     "create_logo_legend",
     "create_nfl_color_palette",
     "create_nfl_table",
@@ -121,9 +159,11 @@ __all__ = [
     "get_division_rivals",
     "get_nflverse_info",
     "get_player_headshot_urls",
+    "get_player_resolver",
     "get_team_colors",
     "get_team_conference",
     "get_team_division",
+    "get_team_registry",
     "get_team_wordmark_url",
     "get_teams_by_conference",
     "get_teams_by_division",
@@ -131,11 +171,15 @@ __all__ = [
     "nfl_color_scale",
     "nfl_preview",
     "nfl_sitrep",
+    "plot_epa_scatter",
     "plot_player_comparison",
+    "plot_team_dumbbell",
     "plot_team_stats",
+    "plot_team_tiers",
     "preview_with_dimensions",
     "replace_legend_text_with_logos",
     "replace_tick_labels_with_images",
+    "resolve_dark_mode_color",
     "scale_color_conference",
     "scale_color_division",
     "scale_color_nfl",
