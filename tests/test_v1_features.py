@@ -17,10 +17,11 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import plotly.graph_objects as go
-import polars as pl
 import pytest
 from PIL import Image
+
+go = pytest.importorskip("plotly.graph_objects")
+pl = pytest.importorskip("polars")
 
 import nflplotpy as nflplot
 from nflplotpy.charts import (
