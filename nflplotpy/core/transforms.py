@@ -59,6 +59,33 @@ class ImageTransform:
             and not self.trim_transparent
         )
 
+    def _repr_html_(self) -> str:
+        """Render active transform settings as compact HTML badges."""
+        tags: list[str] = []
+        if self.grayscale:
+            tags.append("grayscale")
+        if self.tint and self.tint_strength > 0:
+            tags.append(f"tint={self.tint} ({self.tint_strength:.2f})")
+        if self.alpha < 1.0:
+            tags.append(f"alpha={self.alpha:.2f}")
+        if self.circle_crop:
+            tags.append("circle_crop")
+        if self.border_color and self.border_width > 0:
+            tags.append(f"border={self.border_color} {self.border_width}px")
+        if self.badge is not None:
+            tags.append(f"badge@{self.badge_position}")
+        if self.trim_transparent:
+            tags.append("trim")
+        if not tags:
+            tags.append("identity")
+        pills = "".join(
+            '<span style="display:inline-block;padding:2px 6px;margin:2px;'
+            "border-radius:4px;background:#e2e8f0;color:#0f172a;font-size:11px;"
+            f'font-family:monospace;">{t}</span>'
+            for t in tags
+        )
+        return f"<div><b>ImageTransform</b> {pills}</div>"
+
 
 def hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
     """Convert ``#RGB`` or ``#RRGGBB`` hex color string to an ``(r, g, b)`` tuple."""
@@ -132,6 +159,71 @@ def resolve_dark_mode_color(
             best_ratio = ratio
             best_color = color
     return best_color if best_ratio >= 2.0 else "#e2e8f0"
+
+
+def color_distance(color_a: str, color_b: str) -> float:
+    """Compute perceptual RGB distance (redmean approximation, 0 to ~765)."""
+    r1, g1, b1 = hex_to_rgb(color_a)
+    r2, g2, b2 = hex_to_rgb(color_b)
+    r_mean = (r1 + r2) * 0.5
+    dr = r1 - r2
+    dg = g1 - g2
+    db = b1 - b2
+    return math.sqrt(
+        (2.0 + r_mean / 256.0) * dr * dr
+        + 4.0 * dg * dg
+        + (2.0 + (255.0 - r_mean) / 256.0) * db * db
+    )
+
+
+def resolve_matchup_colors(
+    team_a: str,
+    team_b: str,
+    *,
+    background: str = "#ffffff",
+    min_distance: float = 160.0,
+    min_contrast: float = 2.5,
+) -> tuple[str, str]:
+    """Choose a visually distinct, contrast-safe ``(color_a, color_b)`` pair.
+
+    When two teams share a similar primary color (e.g. ``KC`` vs ``SF`` or
+    ``BUF`` vs ``NE``), ``team_b`` is automatically shifted to its first
+    secondary/tertiary/quaternary color that satisfies *min_distance* and
+    *min_contrast* against *background*.
+    """
+    from .registry import get_team_registry
+
+    registry = get_team_registry()
+    info_a = registry.get(team_a)
+    info_b = registry.get(team_b)
+
+    color_a = resolve_dark_mode_color(
+        info_a.abbr, background=background, min_contrast=min_contrast
+    )
+
+    candidates_b = [
+        c
+        for c in (info_b.primary, info_b.secondary, info_b.tertiary, info_b.quaternary)
+        if c and c.startswith("#")
+    ]
+
+    best_b = info_b.secondary or "#64748b"
+    best_score = -1.0
+    for cand in candidates_b:
+        try:
+            dist = color_distance(color_a, cand)
+            cont = contrast_ratio(cand, background)
+        except ValueError:
+            continue
+        if dist >= min_distance and cont >= min_contrast:
+            return (color_a, cand)
+        # Prefer candidates with both strong separation and readable contrast
+        score = dist + min(cont, 6.0) * 25.0
+        if score > best_score:
+            best_score = score
+            best_b = cand
+
+    return (color_a, best_b)
 
 
 def compute_perceptual_size(

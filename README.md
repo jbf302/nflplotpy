@@ -52,6 +52,7 @@ plt.show()
 
 Check out our [examples directory](examples/) for detailed code and documentation:
 
+- **[`v1_gallery_2026.py`](examples/v1_gallery_2026.py)**: Generates dark-mode EPA scatter, team tiers, net-EPA lollipop, interactive Plotly scatter, and matchup field (supports `--offline`)
 - **[`nfl_examples.py`](examples/nfl_examples.py)**: NFL EPA analysis with team logos
 - **[`nflplotpy_demo.py`](examples/nflplotpy_demo.py)**: Feature demonstrations (colors, logos, themes)
 - **[`qb_headshots_analysis.py`](examples/qb_headshots_analysis.py)**: QB efficiency scatter plot with player headshots
@@ -157,6 +158,45 @@ nflplot.add_logo_watermark(ax, 'KC', position='bottom_right')
 left_ax, right_ax = nflplot.create_team_comparison_axes(fig, 'KC', 'BUF')
 ```
 
+### 🚀 **Modern Python & Beyond `nflplotR`**
+
+- **Polars & DataFrame-agnostic (`narwhals`):** Pass `nflreadpy` Polars DataFrames, pandas DataFrames, PyArrow tables, or DuckDB relations directly — no `.to_pandas()` required.
+- **`df.nflplot` accessor:** Pipe directly from pandas or Polars DataFrames:
+
+```python
+import nflplotpy as nflplot
+
+fig, ax = epa_df.nflplot.epa_scatter(
+    repel=True,                 # force-directed logo overlap avoidance + leader lines
+    highlight=["KC", "DET"],    # spotlight selected teams (others grayscale + dimmed)
+    dark_mode=True,
+    title="2026 NFL Team Efficiency",
+    author="@yourhandle",
+)
+
+# More recipes: plot_team_tiers, plot_team_dumbbell, plot_team_lollipop,
+# plot_team_bump_chart, plot_win_probability, plot_season_progression, create_nfl_field
+fig, ax = epa_df.nflplot.team_lollipop("net_epa", show_values=True, dark_mode=True)
+anim_fig = weekly_df.nflplot.season_progression(backend="plotly", trail_length=4)
+```
+
+- **Great Tables integration (`pip install nflplotpy[tables]`):**
+
+```python
+from great_tables import GT
+from nflplotpy.tables import (
+    fmt_nfl_logo, fmt_nfl_player, fmt_pct_bar, style_nfl_table, save_nfl_table
+)
+
+gt = GT(df)
+gt = fmt_nfl_player(gt, "player", player_id_column="espn_id", team_column="team", position_column="pos")
+gt = fmt_pct_bar(gt, "win_pct", team_column="team", dark_mode=True)
+gt = style_nfl_table(gt, title="2026 QB Leaders", subtitle="Through Week 15", dark_mode=True)
+save_nfl_table(gt, "qb_leaders.png")
+```
+
+- **Perceptual sizing, transforms & smart colors:** `size_inches` + `ImageTransform` (`grayscale`, `tint`, `circle_crop`, `border_color`, corner `badge`), `TeamRegistry` + concurrent `AssetStore` (LRU memory + TTL disk cache via `platformdirs`), `resolve_dark_mode_color()`, `resolve_matchup_colors()` (auto-swaps clashing primaries like `KC` vs `SF`), and rich `_repr_html_()` previews in Jupyter/marimo.
+
 ## API Reference
 
 ### Main Functions
@@ -201,6 +241,9 @@ pip install "nflplotpy[seaborn] @ git+https://github.com/jbf302/nflplotpy.git"
 # With nflreadpy for live NFL data & player ID lookups
 pip install "nflplotpy[nflreadpy] @ git+https://github.com/jbf302/nflplotpy.git"
 
+# With Great Tables support (fmt_nfl_logo, fmt_nfl_player, fmt_pct_bar, PNG export)
+pip install "nflplotpy[tables] @ git+https://github.com/jbf302/nflplotpy.git"
+
 # Complete installation with all optional dependencies
 pip install "nflplotpy[all] @ git+https://github.com/jbf302/nflplotpy.git"
 ```
@@ -216,14 +259,16 @@ pip install "nflplotpy[all] @ git+https://github.com/jbf302/nflplotpy.git"
 
 ```
 nflplotpy/
-├── core/           # Core functionality (colors, logos, utilities, URLs)
+├── core/           # Registry, AssetStore, narwhals interop, transforms, layout, accessor
+├── charts/         # Flagship recipes (EPA scatter, tiers, dumbbell, lollipop, bump, WP, animations, field)
 ├── matplotlib/     # Matplotlib integration (artists, scales, preview, elements)
-├── plotly/         # Plotly integration  
+├── plotly/         # Plotly integration (URL/base64 deduplication, hover markers, spotlight)
 ├── seaborn/        # Seaborn integration
+├── tables/         # Great Tables integration (logos, player cards, team-colored pct bars)
 ├── pandas/         # Pandas table styling integration
 ├── data/           # Team metadata
 ├── docs/           # Guides and API documentation
-├── examples/       # Usage examples and sample outputs
+├── examples/       # Usage examples and gallery scripts
 └── tests/          # Test suite
 ```
 

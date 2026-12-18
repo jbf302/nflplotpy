@@ -9,6 +9,7 @@ it falls back seamlessly to the bundled offline snapshots.
 
 from __future__ import annotations
 
+import html
 import re
 import threading
 import warnings
@@ -126,6 +127,38 @@ class TeamInfo:
             msg = f"Invalid color type '{which}'. Choose from {list(mapping)}"
             raise ValueError(msg)
         return mapping[key]
+
+    def _repr_html_(self) -> str:
+        """Render a compact HTML card with logo and color swatches for notebooks."""
+        swatches = "".join(
+            f'<span title="{role}: {col}" style="display:inline-block;width:16px;'
+            f"height:16px;border-radius:3px;background:{html.escape(col)};"
+            'border:1px solid rgba(0,0,0,0.2);margin-right:4px;"></span>'
+            for role, col in (
+                ("primary", self.primary),
+                ("secondary", self.secondary),
+                ("tertiary", self.tertiary),
+                ("quaternary", self.quaternary),
+            )
+            if col
+        )
+        logo = (
+            f'<img src="{html.escape(self.logo_url, quote=True)}" alt="{self.abbr}" '
+            'style="height:40px;width:40px;object-fit:contain;margin-right:10px;" />'
+            if self.logo_url
+            else ""
+        )
+        return (
+            '<div style="display:inline-flex;align-items:center;padding:8px 12px;'
+            "border:1px solid #cbd5e1;border-radius:8px;font-family:system-ui,sans-serif;"
+            'background:#ffffff;color:#0f172a;">'
+            f"{logo}<div>"
+            f'<div style="font-weight:700;font-size:14px;">{html.escape(self.name)} '
+            f'<span style="color:#64748b;font-weight:500;">({html.escape(self.nflverse_abbr)})</span></div>'
+            f'<div style="font-size:11px;color:#475569;margin:2px 0 4px;">'
+            f"{html.escape(self.conference)} · {html.escape(self.division)}</div>"
+            f"<div>{swatches}</div></div></div>"
+        )
 
 
 def _normalize_key(value: str) -> str:
@@ -393,6 +426,26 @@ class TeamRegistry:
     def color(self, team: str, which: str = "primary") -> str:
         """Return the requested hex color for *team*."""
         return self.get(team).color(which)
+
+    def _repr_html_(self) -> str:
+        """Render a compact summary grid of all registered teams."""
+        self._ensure_loaded()
+        pills = "".join(
+            f'<span style="display:inline-flex;align-items:center;gap:4px;'
+            f"padding:2px 6px;margin:2px;border-radius:4px;font-size:11px;"
+            f'border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;">'
+            f'<span style="width:10px;height:10px;border-radius:2px;background:{html.escape(info.primary)};"></span>'
+            f"<b>{html.escape(info.nflverse_abbr)}</b></span>"
+            for info in sorted(self._teams.values(), key=lambda t: t.nflverse_abbr)
+        )
+        return (
+            '<div style="font-family:system-ui,sans-serif;max-width:680px;">'
+            f'<div style="font-size:12px;color:#475569;margin-bottom:4px;">'
+            f"<b>TeamRegistry</b> ({len(self._teams)} teams, source: "
+            f"<code>{html.escape(self._loaded_from)}</code>, style: "
+            f"<code>{html.escape(self.canonical_style)}</code>)</div>"
+            f"<div>{pills}</div></div>"
+        )
 
 
 class PlayerResolver:

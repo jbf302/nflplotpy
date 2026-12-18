@@ -237,6 +237,10 @@ class NFLTableStyler:
         """
         return self.styler.to_html(escape=False, **kwargs)
 
+    def _repr_html_(self) -> str:
+        """Render styled table directly in Jupyter / marimo notebooks."""
+        return self.to_html()
+
     def save_html(self, filename: str, **kwargs):
         """Save to HTML file.
 

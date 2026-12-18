@@ -2,7 +2,27 @@
 
 from __future__ import annotations
 
-import matplotlib.colors as mcolors
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import matplotlib.colors as mcolors
+
+
+def _hex_to_rgb_unit(hex_color: str) -> tuple[float, float, float]:
+    cleaned = hex_color.strip().lstrip("#")
+    if len(cleaned) == 3:
+        cleaned = "".join(ch * 2 for ch in cleaned)
+    return (
+        int(cleaned[0:2], 16) / 255.0,
+        int(cleaned[2:4], 16) / 255.0,
+        int(cleaned[4:6], 16) / 255.0,
+    )
+
+
+def _rgb_unit_to_hex(rgb: tuple[float, float, float]) -> str:
+    r, g, b = (max(0, min(255, round(c * 255.0))) for c in rgb)
+    return f"#{r:02x}{g:02x}{b:02x}"
+
 
 # NFL team colors synced with official nflverse teams_colors_logos dataset
 # Derived from nflreadpy load_teams()
@@ -394,15 +414,19 @@ class NFLColorPalette:
         color2 = self.get_team_colors(team2, color_type)
 
         # Convert to RGB
-        rgb1 = mcolors.hex2color(color1)
-        rgb2 = mcolors.hex2color(color2)
+        rgb1 = _hex_to_rgb_unit(color1)
+        rgb2 = _hex_to_rgb_unit(color2)
 
         # Create gradient
         gradient_colors = []
         for i in range(n_colors):
-            ratio = i / (n_colors - 1)
-            rgb = tuple(rgb1[j] * (1 - ratio) + rgb2[j] * ratio for j in range(3))
-            gradient_colors.append(mcolors.rgb2hex(rgb))
+            ratio = i / (n_colors - 1) if n_colors > 1 else 0.0
+            rgb = (
+                rgb1[0] * (1 - ratio) + rgb2[0] * ratio,
+                rgb1[1] * (1 - ratio) + rgb2[1] * ratio,
+                rgb1[2] * (1 - ratio) + rgb2[2] * ratio,
+            )
+            gradient_colors.append(_rgb_unit_to_hex(rgb))
 
         return gradient_colors
 
@@ -478,7 +502,7 @@ class NFLColorPalette:
         primary_color = self.get_team_colors(team, "primary")
 
         # Convert to RGB for luminance calculation
-        rgb = mcolors.hex2color(primary_color)
+        rgb = _hex_to_rgb_unit(primary_color)
 
         # Calculate relative luminance (simplified)
         luminance = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
@@ -506,6 +530,8 @@ class NFLColorPalette:
         Returns:
             matplotlib ListedColormap
         """
+        import matplotlib.colors as mcolors
+
         colors = self.create_team_palette(teams, color_type)
         return mcolors.ListedColormap(colors, name=name)
 

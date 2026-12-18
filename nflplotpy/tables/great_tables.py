@@ -17,12 +17,14 @@ from io import BytesIO
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from nflplotpy.core.dataframes import column_to_list, get_columns
 from nflplotpy.core.logos import get_asset_manager
 from nflplotpy.core.registry import get_player_resolver, get_team_registry
 from nflplotpy.core.transforms import (
     ImageTransform,
     apply_transform,
     contrast_text_color,
+    resolve_dark_mode_color,
 )
 
 if TYPE_CHECKING:
@@ -320,25 +322,206 @@ def cols_label_nfl(
     return gt.cols_label(**labels)
 
 
+def render_player_cell_html(
+    name: str,
+    *,
+    player_id: str | None = None,
+    team: str | None = None,
+    position: str | None = None,
+    subtitle: str | None = None,
+    height: int = 36,
+    source: str = "url",
+    dark_mode: bool = False,
+) -> str:
+    """Render a stacked player cell: circular headshot + bold name + muted subtitle."""
+    if name is None or not str(name).strip():
+        return ""
+    display_name = str(name).strip()
+    border_color = None
+    if team and str(team).strip():
+        try:
+            border_color = get_team_registry().color(str(team).strip(), "primary")
+        except Exception:
+            border_color = None
+
+    pid = (
+        str(player_id).strip()
+        if player_id is not None and str(player_id).strip()
+        else display_name
+    )
+    hs_src = None
+    try:
+        hs_src = _resolve_headshot_src(pid, source=source)
+    except Exception:
+        hs_src = None
+
+    avatar_html = ""
+    if hs_src:
+        border_css = f"border:2px solid {border_color};" if border_color else ""
+        avatar_html = (
+            f'<img src="{html.escape(hs_src, quote=True)}" alt="{html.escape(display_name)}" '
+            f'style="height:{int(height)}px;width:{int(height)}px;border-radius:50%;'
+            f'object-fit:cover;object-position:top center;flex-shrink:0;{border_css}" />'
+        )
+
+    sub_parts = [
+        str(p).strip()
+        for p in (team, position, subtitle)
+        if p is not None and str(p).strip()
+    ]
+    sub_text = " · ".join(sub_parts)
+    name_color = "#f8fafc" if dark_mode else "#0f172a"
+    sub_color = "#94a3b8" if dark_mode else "#64748b"
+
+    sub_html = (
+        f'<span style="font-size:11px;color:{sub_color};line-height:1.2;">'
+        f"{html.escape(sub_text)}</span>"
+        if sub_text
+        else ""
+    )
+
+    return (
+        '<div style="display:inline-flex;align-items:center;gap:9px;text-align:left;">'
+        f"{avatar_html}"
+        '<div style="display:flex;flex-direction:column;">'
+        f'<span style="font-weight:700;font-size:13px;color:{name_color};line-height:1.2;">'
+        f"{html.escape(display_name)}</span>"
+        f"{sub_html}</div></div>"
+    )
+
+
+def _extract_gt_column(gt: Any, column: str) -> list[Any] | None:
+    """Safely extract a column from a ``GT`` object's underlying DataFrame."""
+    raw = getattr(gt, "_tbl_data", None)
+    if raw is None:
+        raw = getattr(gt, "df", None)
+    if raw is None:
+        return None
+    try:
+        if column in get_columns(raw):
+            return column_to_list(raw, column)
+    except Exception:
+        return None
+    return None
+
+
+def fmt_nfl_player(
+    gt: Any,
+    name_column: str,
+    *,
+    player_id_column: str | None = None,
+    team_column: str | None = None,
+    position_column: str | None = None,
+    subtitle_column: str | None = None,
+    height: int = 36,
+    source: str = "url",
+    dark_mode: bool = False,
+) -> Any:
+    """Format *name_column* as a stacked player card (headshot + name + team/pos)."""
+    _require_great_tables()
+    names = _extract_gt_column(gt, name_column)
+    if names is None:
+        return gt.fmt(
+            lambda val: render_player_cell_html(
+                val, height=height, source=source, dark_mode=dark_mode
+            ),
+            columns=name_column,
+        )
+
+    pids = _extract_gt_column(gt, player_id_column) if player_id_column else None
+    teams = _extract_gt_column(gt, team_column) if team_column else None
+    positions = _extract_gt_column(gt, position_column) if position_column else None
+    subtitles = _extract_gt_column(gt, subtitle_column) if subtitle_column else None
+
+    out = gt
+    for idx, _name in enumerate(names):
+        row_pid = pids[idx] if pids is not None else None
+        row_team = teams[idx] if teams is not None else None
+        row_pos = positions[idx] if positions is not None else None
+        row_sub = subtitles[idx] if subtitles is not None else None
+        out = out.fmt(
+            lambda val, p=row_pid, t=row_team, pos=row_pos, s=row_sub: (
+                render_player_cell_html(
+                    val,
+                    player_id=p,
+                    team=t,
+                    position=pos,
+                    subtitle=s,
+                    height=height,
+                    source=source,
+                    dark_mode=dark_mode,
+                )
+            ),
+            columns=name_column,
+            rows=[idx],
+        )
+    return out
+
+
 def fmt_pct_bar(
     gt: Any,
     columns: str | list[str],
     *,
     color: str = "#013369",
-    background: str = "#e5e7eb",
+    team_column: str | None = None,
+    dark_mode: bool = False,
+    background: str | None = None,
     height: int = 16,
     width: int = 100,
     show_label: bool = True,
     label_format: str = "{:.1%}",
     domain: tuple[float, float] = (0.0, 1.0),
 ) -> Any:
-    """Format numeric column(s) in a ``GT`` table as inline percentage bars."""
+    """Format numeric column(s) in a ``GT`` table as inline percentage bars.
+
+    When *team_column* is provided, each row's bar is colored using that team's
+    primary color (automatically contrast-adjusted when *dark_mode* is True).
+    """
     _require_great_tables()
+    track_bg = (
+        background
+        if background is not None
+        else ("#1e293b" if dark_mode else "#e5e7eb")
+    )
+
+    if team_column is not None:
+        teams = _extract_gt_column(gt, team_column)
+        if teams is not None:
+            registry = get_team_registry()
+            out = gt
+            for idx, team_val in enumerate(teams):
+                row_color = color
+                if team_val is not None and str(team_val).strip():
+                    try:
+                        t_str = str(team_val).strip()
+                        row_color = (
+                            resolve_dark_mode_color(t_str, background=track_bg)
+                            if dark_mode
+                            else registry.color(t_str, "primary")
+                        )
+                    except Exception:
+                        row_color = color
+                out = out.fmt(
+                    lambda val, c=row_color: render_pct_bar_html(
+                        val,
+                        color=c,
+                        background=track_bg,
+                        height=height,
+                        width=width,
+                        show_label=show_label,
+                        label_format=label_format,
+                        domain=domain,
+                    ),
+                    columns=columns,
+                    rows=[idx],
+                )
+            return out
+
     return gt.fmt(
         lambda val: render_pct_bar_html(
             val,
             color=color,
-            background=background,
+            background=track_bg,
             height=height,
             width=width,
             show_label=show_label,

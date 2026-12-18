@@ -349,6 +349,9 @@ def plot_epa_scatter(
     reference_type: str = "mean",
     quadrant_labels: tuple[str, str, str, str] | None = None,
     highlight: Iterable[str] | None = None,
+    repel: bool = False,
+    repel_padding: float = 0.08,
+    leader_lines: bool = True,
     title: str | None = None,
     subtitle: str | None = None,
     source: str | None = "Data: nflreadpy",
@@ -526,6 +529,9 @@ def plot_epa_scatter(
         yv,
         size_inches=logo_size_inches,
         highlight=highlight,
+        repel=repel,
+        repel_padding=repel_padding,
+        leader_lines=leader_lines,
     )
 
     ax.set_xlabel(x_title, fontsize=11.5, fontweight="semibold", labelpad=8)

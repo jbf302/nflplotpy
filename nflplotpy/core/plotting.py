@@ -5,18 +5,18 @@ from __future__ import annotations
 import warnings
 from typing import TYPE_CHECKING, Any
 
-import matplotlib.pyplot as plt
 import numpy as np
-
-from nflplotpy.matplotlib.artists import add_mean_lines, add_median_lines, add_nfl_logos
-from nflplotpy.matplotlib.scales import apply_nfl_theme
 
 from .colors import get_team_colors
 from .dataframes import to_pandas as _to_pandas
 from .utils import clean_team_abbreviations, validate_teams
 
 if TYPE_CHECKING:
+    import matplotlib.pyplot as plt
     import pandas as pd
+
+# Populated lazily on matplotlib calls (kept as module attribute for patching)
+add_nfl_logos: Any = None
 
 
 def plot_team_stats(
@@ -117,6 +117,18 @@ def _plot_team_stats_matplotlib(
     **kwargs,
 ) -> plt.Figure:
     """Create matplotlib team stats plot."""
+    import matplotlib.pyplot as plt
+
+    from nflplotpy.matplotlib.artists import (
+        add_mean_lines,
+        add_median_lines,
+    )
+    from nflplotpy.matplotlib.artists import (
+        add_nfl_logos as _default_add_nfl_logos,
+    )
+    from nflplotpy.matplotlib.scales import apply_nfl_theme
+
+    _logos_fn = add_nfl_logos if add_nfl_logos is not None else _default_add_nfl_logos
     fig, ax = plt.subplots(figsize=figsize)
 
     # Get team colors
@@ -135,7 +147,7 @@ def _plot_team_stats_matplotlib(
         )
 
         # Add logos
-        add_nfl_logos(ax, teams, data[x].values, data[y].values, width=logo_size)
+        _logos_fn(ax, teams, data[x].values, data[y].values, width=logo_size)
     else:
         # Regular scatter plot with team colors
         ax.scatter(
@@ -343,6 +355,7 @@ def _create_radar_chart(
     **kwargs,
 ) -> plt.Figure:
     """Create radar chart for player comparison."""
+    import matplotlib.pyplot as plt
 
     fig, ax = plt.subplots(figsize=(10, 10), subplot_kw={"projection": "polar"})
 
@@ -395,6 +408,7 @@ def _create_player_bar_chart(
     **kwargs,
 ) -> plt.Figure:
     """Create bar chart for player comparison."""
+    import matplotlib.pyplot as plt
 
     n_metrics = len(metrics)
     len(players)
@@ -473,6 +487,8 @@ def plot_game_flow(
     # Real implementation would create win probability or score flow charts
 
     if backend == "matplotlib":
+        import matplotlib.pyplot as plt
+
         fig, ax = plt.subplots(figsize=(12, 8))
 
         # Placeholder visualization
@@ -507,6 +523,8 @@ def plot_season_standings(
     # Real implementation would create standings tables/charts with logos
 
     if backend == "matplotlib":
+        import matplotlib.pyplot as plt
+
         fig, ax = plt.subplots(figsize=(12, 10))
 
         # Placeholder bar chart

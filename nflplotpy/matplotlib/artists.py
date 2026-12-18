@@ -9,6 +9,7 @@ from matplotlib.artist import Artist
 from matplotlib.offsetbox import AnnotationBbox, OffsetImage
 from PIL import Image
 
+from nflplotpy.core.layout import compute_axes_data_radii, repel_positions
 from nflplotpy.core.logos import get_asset_manager, get_team_logo
 from nflplotpy.core.transforms import (
     ImageTransform,
@@ -213,6 +214,10 @@ def add_nfl_logos(
     dim_alpha: float = 0.25,
     dim_grayscale: bool = True,
     prefetch: bool = False,
+    repel: bool = False,
+    repel_padding: float = 0.08,
+    leader_lines: bool = True,
+    leader_line_kwargs: dict | None = None,
     **kwargs,
 ) -> list[AnnotationBbox]:
     """Add multiple NFL team logos to matplotlib axes.
@@ -247,6 +252,33 @@ def add_nfl_logos(
     if prefetch and len(teams) > 1:
         get_asset_manager().prefetch_logos(teams)
 
+    orig_x = np.asarray(x, dtype=float)
+    orig_y = np.asarray(y, dtype=float)
+    draw_x, draw_y = orig_x, orig_y
+
+    if repel and len(teams) > 1:
+        eff_inches = size_inches if size_inches is not None else max(0.25, width * 4.0)
+        rx, ry = compute_axes_data_radii(ax, eff_inches)
+        x_lo, x_hi = ax.get_xlim()
+        y_lo, y_hi = ax.get_ylim()
+        draw_x, draw_y = repel_positions(
+            orig_x,
+            orig_y,
+            radius_x=rx,
+            radius_y=ry,
+            bounds=(x_lo, x_hi, y_lo, y_hi),
+            padding=repel_padding,
+        )
+        if leader_lines:
+            lk = {"color": "#94a3b8", "linewidth": 0.9, "alpha": 0.65, "zorder": 5}
+            if leader_line_kwargs:
+                lk.update(leader_line_kwargs)
+            thresh_x = rx * 0.2
+            thresh_y = ry * 0.2
+            for ox, oy, nx, ny in zip(orig_x, orig_y, draw_x, draw_y, strict=True):
+                if abs(nx - ox) > thresh_x or abs(ny - oy) > thresh_y:
+                    ax.plot([ox, nx], [oy, ny], **lk)
+
     base_zorder = int(kwargs.pop("zorder", 10))
     spotlight = (
         create_spotlight_transforms(
@@ -263,7 +295,7 @@ def add_nfl_logos(
     )
 
     annotations = []
-    for team, xi, yi in zip(teams, x, y):
+    for team, xi, yi in zip(teams, draw_x, draw_y, strict=True):
         item_transform = image_transform
         item_zorder = base_zorder
         if spotlight is not None and team in spotlight:

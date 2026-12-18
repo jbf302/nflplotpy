@@ -11,13 +11,21 @@ __author__ = "Joel Feinberg"
 # Core functionality
 from .charts import (
     add_attribution_footer,
+    add_nfl_field_logos,
     apply_publication_theme,
+    create_nfl_field,
     plot_epa_scatter,
+    plot_season_progression,
+    plot_team_bump_chart,
     plot_team_dumbbell,
+    plot_team_lollipop,
     plot_team_tiers,
+    plot_win_probability,
 )
+from .core.accessor import NFLPlotAccessor, register_accessors
 from .core.assets import AssetStore
 from .core.colors import NFL_TEAM_COLORS, NFLColorPalette, get_team_colors
+from .core.layout import repel_positions
 from .core.logos import NFLAssetManager, get_available_teams
 
 # High-level plotting functions
@@ -32,10 +40,12 @@ from .core.registry import (
 from .core.transforms import (
     ImageTransform,
     apply_transform,
+    color_distance,
     compute_offset_zoom,
     compute_perceptual_size,
     contrast_text_color,
     resolve_dark_mode_color,
+    resolve_matchup_colors,
 )
 
 # Enhanced URL management
@@ -119,6 +129,7 @@ __all__ = [
     "ImageTransform",
     "NFLAssetManager",
     "NFLColorPalette",
+    "NFLPlotAccessor",
     "NFLTableStyler",
     "PlayerResolver",
     "TeamInfo",
@@ -132,6 +143,7 @@ __all__ = [
     "add_mean_lines",
     "add_median_lines",
     "add_multiple_reference_lines",
+    "add_nfl_field_logos",
     "add_nfl_headshot",
     "add_nfl_league_averages",
     "add_nfl_logo",
@@ -147,11 +159,13 @@ __all__ = [
     "apply_publication_theme",
     "apply_transform",
     "clear_all_cache",
+    "color_distance",
     "compute_offset_zoom",
     "compute_perceptual_size",
     "contrast_text_color",
     "create_logo_legend",
     "create_nfl_color_palette",
+    "create_nfl_field",
     "create_nfl_table",
     "create_team_comparison_axes",
     "discover_player_id",
@@ -173,13 +187,20 @@ __all__ = [
     "nfl_sitrep",
     "plot_epa_scatter",
     "plot_player_comparison",
+    "plot_season_progression",
+    "plot_team_bump_chart",
     "plot_team_dumbbell",
+    "plot_team_lollipop",
     "plot_team_stats",
     "plot_team_tiers",
+    "plot_win_probability",
     "preview_with_dimensions",
+    "register_accessors",
+    "repel_positions",
     "replace_legend_text_with_logos",
     "replace_tick_labels_with_images",
     "resolve_dark_mode_color",
+    "resolve_matchup_colors",
     "scale_color_conference",
     "scale_color_division",
     "scale_color_nfl",
@@ -196,3 +217,6 @@ __all__ = [
     "validate_player_ids",
     "validate_teams",
 ]
+
+# Register df.nflplot accessor on pandas (and polars when installed)
+register_accessors()
