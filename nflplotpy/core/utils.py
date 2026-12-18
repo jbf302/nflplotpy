@@ -8,7 +8,11 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .logos import get_available_teams, get_conference_teams
+from .logos import (
+    get_available_teams,
+    get_conference_teams,
+    normalize_team_abbreviation,
+)
 
 
 def team_factor(
@@ -31,22 +35,32 @@ def team_factor(
     if isinstance(teams, pd.Series):
         teams = teams.tolist()
 
-    # Validate all teams
+    # Normalize and validate all teams
     available_teams = [*get_available_teams(), "AFC", "NFC", "NFL"]
-    invalid_teams = [t for t in teams if t.upper() not in available_teams]
+    normalized_teams = []
+    invalid_teams = []
+    for t in teams:
+        try:
+            normalized_teams.append(normalize_team_abbreviation(t))
+        except ValueError:
+            invalid_teams.append(t)
     if invalid_teams:
         msg = f"Invalid team abbreviations: {invalid_teams}"
         raise ValueError(msg)
 
-    # Normalize to uppercase
-    teams = [t.upper() for t in teams]
+    teams = normalized_teams
 
     # Set levels (categories)
     if levels is None:
-        # Default alphabetical ordering of all NFL teams
         levels = sorted(available_teams)
     else:
-        levels = [t.upper() for t in levels]
+        norm_levels = []
+        for lvl in levels:
+            try:
+                norm_levels.append(normalize_team_abbreviation(lvl))
+            except ValueError:
+                norm_levels.append(lvl.upper())
+        levels = list(dict.fromkeys(norm_levels))
 
     return pd.Categorical(teams, categories=levels, ordered=True)
 
@@ -94,12 +108,12 @@ def team_tiers(
         return {
             "AFC East": ["BUF", "MIA", "NE", "NYJ"],
             "AFC North": ["BAL", "CIN", "CLE", "PIT"],
-            "AFC South": ["HOU", "IND", "JAC", "TEN"],
+            "AFC South": ["HOU", "IND", "JAX", "TEN"],
             "AFC West": ["DEN", "KC", "LV", "LAC"],
             "NFC East": ["DAL", "NYG", "PHI", "WAS"],
             "NFC North": ["CHI", "DET", "GB", "MIN"],
             "NFC South": ["ATL", "CAR", "NO", "TB"],
-            "NFC West": ["ARI", "LAR", "SEA", "SF"],
+            "NFC West": ["ARI", "LA", "SEA", "SF"],
         }
 
     if method == "random":
@@ -134,21 +148,30 @@ def validate_teams(teams: str | list[str], allow_conferences: bool = True) -> li
     if isinstance(teams, str):
         teams = [teams]
 
-    # Normalize to uppercase
-    teams = [t.upper() for t in teams]
-
     # Get valid teams
-    valid_teams = get_available_teams()
+    valid_teams = set(get_available_teams())
     if allow_conferences:
-        valid_teams.extend(["AFC", "NFC", "NFL"])
+        valid_teams.update(["AFC", "NFC", "NFL"])
 
-    # Check for invalid teams
-    invalid_teams = [t for t in teams if t not in valid_teams]
+    # Normalize and check for invalid teams
+    normalized = []
+    invalid_teams = []
+    for t in teams:
+        try:
+            canon = normalize_team_abbreviation(t)
+        except ValueError:
+            invalid_teams.append(str(t).upper())
+            continue
+        if canon in valid_teams:
+            normalized.append(canon)
+        else:
+            invalid_teams.append(canon)
+
     if invalid_teams:
         msg = f"Invalid team abbreviations: {invalid_teams}"
         raise ValueError(msg)
 
-    return teams
+    return normalized
 
 
 def get_team_info(teams: str | list[str] | None = None) -> pd.DataFrame:
@@ -182,7 +205,7 @@ def get_team_info(teams: str | list[str] | None = None) -> pd.DataFrame:
         "PIT": "AFC North",
         "HOU": "AFC South",
         "IND": "AFC South",
-        "JAC": "AFC South",
+        "JAX": "AFC South",
         "TEN": "AFC South",
         "DEN": "AFC West",
         "KC": "AFC West",
@@ -201,7 +224,7 @@ def get_team_info(teams: str | list[str] | None = None) -> pd.DataFrame:
         "NO": "NFC South",
         "TB": "NFC South",
         "ARI": "NFC West",
-        "LAR": "NFC West",
+        "LA": "NFC West",
         "SEA": "NFC West",
         "SF": "NFC West",
     }
@@ -222,11 +245,11 @@ def get_team_info(teams: str | list[str] | None = None) -> pd.DataFrame:
         "GB": "Green Bay Packers",
         "HOU": "Houston Texans",
         "IND": "Indianapolis Colts",
-        "JAC": "Jacksonville Jaguars",
+        "JAX": "Jacksonville Jaguars",
         "KC": "Kansas City Chiefs",
         "LV": "Las Vegas Raiders",
         "LAC": "Los Angeles Chargers",
-        "LAR": "Los Angeles Rams",
+        "LA": "Los Angeles Rams",
         "MIA": "Miami Dolphins",
         "MIN": "Minnesota Vikings",
         "NE": "New England Patriots",
@@ -262,13 +285,14 @@ def get_team_info(teams: str | list[str] | None = None) -> pd.DataFrame:
     return pd.DataFrame(team_data)
 
 
-def clean_team_abbreviations(
-    data: pd.DataFrame, team_column: str = "team"
-) -> pd.DataFrame:
-    """Clean and normalize team abbreviations in a DataFrame.
+def clean_team_abbreviations(data: Any, team_column: str = "team") -> Any:
+    """Clean and normalize team abbreviations in any narwhals-compatible DataFrame.
+
+    Preserves the input DataFrame type (e.g. Polars in -> Polars out, pandas in
+    -> pandas out).
 
     Args:
-        data: DataFrame containing team data
+        data: DataFrame containing team data (pandas, Polars, PyArrow, etc.)
         team_column: Name of column containing team abbreviations
 
     Returns:
@@ -277,24 +301,26 @@ def clean_team_abbreviations(
     Raises:
         ValueError: If team_column doesn't exist or contains invalid teams
     """
-    if team_column not in data.columns:
+    from .dataframes import column_to_list, get_columns, replace_column_values
+    from .logos import normalize_team_abbreviation
+
+    if team_column not in get_columns(data):
         msg = f"Column '{team_column}' not found in DataFrame"
         raise ValueError(msg)
 
-    df = data.copy()
-
-    # Normalize team abbreviations
-    from .logos import normalize_team_abbreviation
-
+    raw_values = column_to_list(data, team_column)
     try:
-        df[team_column] = df[team_column].apply(
-            lambda x: normalize_team_abbreviation(str(x)) if pd.notna(x) else x
-        )
+        cleaned = [
+            normalize_team_abbreviation(str(x))
+            if x is not None and (isinstance(x, str) or pd.notna(x))
+            else x
+            for x in raw_values
+        ]
     except ValueError as e:
         msg = f"Error normalizing teams in column '{team_column}': {e}"
-        raise ValueError(msg)
+        raise ValueError(msg) from e
 
-    return df
+    return replace_column_values(data, team_column, cleaned)
 
 
 def get_team_conference(team: str) -> str:
@@ -421,21 +447,22 @@ def get_nflverse_info() -> dict[str, Any]:
     Returns:
         Dictionary with package and ecosystem information
     """
+    from nflplotpy import __version__
+
     return {
         "package": "nflplotpy",
-        "version": "0.1.0",
-        "description": "Python NFL visualization package - equivalent to R's nflplotR",
+        "version": __version__,
+        "description": "Python NFL visualization package - inspired by R's nflplotR",
         "ecosystem": "nflverse",
         "companion_packages": [
-            "nfl_data_py",
+            "nflreadpy",
             "nflreadr (R)",
             "nflplotR (R)",
             "nflfastR (R)",
         ],
         "data_sources": [
             "nflverse/nflverse-data",
-            "Lee Sharpe's nfldata",
-            "Wikipedia",
+            "nflverse/nflverse-pbp",
             "ESPN",
         ],
         "supported_backends": ["matplotlib", "plotly", "seaborn"],
@@ -491,13 +518,6 @@ def nfl_sitrep() -> None:
         optional_deps.append(f"  seaborn: {sns.__version__}")
     except ImportError:
         optional_deps.append("  seaborn: Not installed")
-
-    try:
-        import PIL
-
-        optional_deps.append(f"  PIL/Pillow: {PIL.__version__}")
-    except ImportError:
-        optional_deps.append("  PIL/Pillow: Not installed")
 
     try:
         import requests
@@ -583,11 +603,11 @@ def nfl_sitrep() -> None:
     # Integration status
     print("\nIntegration Status:")
     try:
-        import nfl_data_py
+        import nflreadpy
 
-        print(f"  nfl_data_py: Available (v{nfl_data_py.__version__})")
+        print(f"  nflreadpy: Available (v{nflreadpy.__version__})")
     except ImportError:
-        print("  nfl_data_py: Not installed")
+        print("  nflreadpy: Not installed")
 
     # Jupyter notebook detection
     print("\nEnvironment:")
@@ -620,11 +640,9 @@ def nfl_sitrep() -> None:
         )
 
     try:
-        import nfl_data_py
+        import nflreadpy
     except ImportError:
-        recommendations.append(
-            "Install nfl_data_py for NFL data: pip install nfl_data_py"
-        )
+        recommendations.append("Install nflreadpy for NFL data: pip install nflreadpy")
 
     if recommendations:
         for rec in recommendations:
@@ -684,35 +702,40 @@ def validate_player_ids(player_ids: list[str | int]) -> dict[str, bool]:
     return results
 
 
-def get_player_team_mapping(season: int = 2024) -> dict[str, str]:
-    """Get mapping of player names/IDs to current teams.
+def get_player_team_mapping(season: int | None = None) -> dict[str, str]:
+    """Get mapping of player names to teams for a season.
 
-    Args:
-        season: Season year for team assignments
-
-    Returns:
-        Dictionary mapping player identifiers to team abbreviations
-
-    Note:
-        This is a placeholder implementation. Full implementation would
-        integrate with nfl_data_py roster data.
+    Uses ``nflreadpy.load_rosters(season)`` when installed, falling back to a
+    small sample mapping when offline or when ``nflreadpy`` is unavailable.
     """
-    # Placeholder implementation with a few known players
-    # Real implementation would query nfl_data_py roster data
+    try:
+        import nflreadpy as nfl
+
+        target_season = season if season is not None else nfl.get_current_season()
+        rosters = nfl.load_rosters(target_season)
+        from .nfl_data_integration import _to_pandas
+
+        df = _to_pandas(rosters)
+        name_col = "full_name" if "full_name" in df.columns else "display_name"
+        if name_col in df.columns and "team" in df.columns:
+            valid = df[[name_col, "team"]].dropna()
+            return dict(zip(valid[name_col], valid["team"]))
+    except Exception:
+        pass
 
     sample_mapping = {
         "Patrick Mahomes": "KC",
         "Josh Allen": "BUF",
         "Lamar Jackson": "BAL",
         "Dak Prescott": "DAL",
-        "Tua Tagovailoa": "MIA",
-        "Aaron Rodgers": "NYJ",
-        "Russell Wilson": "DEN",
-        "Kyler Murray": "ARI",
+        "Justin Herbert": "LAC",
+        "Joe Burrow": "CIN",
+        "Jalen Hurts": "PHI",
     }
 
     warnings.warn(
-        f"Player-team mapping not fully implemented for {season}. Using sample data.",
+        f"nflreadpy roster data unavailable for {season or 'current season'}. "
+        "Using minimal sample mapping.",
         stacklevel=2,
     )
     return sample_mapping
@@ -731,10 +754,19 @@ def discover_team_from_colors(hex_color: str) -> str | None:
 
     hex_color = hex_color.lower()
 
-    for team, colors in NFL_TEAM_COLORS.items():
+    for team in get_available_teams():
+        colors = NFL_TEAM_COLORS.get(team, {})
         for color_value in colors.values():
             if color_value.lower() == hex_color:
                 return team
+
+    for team, colors in NFL_TEAM_COLORS.items():
+        for color_value in colors.values():
+            if color_value.lower() == hex_color:
+                try:
+                    return normalize_team_abbreviation(team)
+                except ValueError:
+                    return team
 
     return None
 
@@ -752,15 +784,23 @@ def get_season_info(season: int) -> dict[str, Any]:
         This is a basic implementation. Could be enhanced with
         playoff info, schedule details, etc.
     """
-    current_year = 2024  # Update as needed
+    try:
+        import nflreadpy as nfl
+
+        current_year = int(nfl.get_current_season())
+    except Exception:
+        from datetime import datetime, timezone
+
+        now = datetime.now(tz=timezone.utc)
+        current_year = now.year if now.month >= 3 else now.year - 1
 
     info = {
         "season": season,
         "is_current": season == current_year,
         "is_future": season > current_year,
         "is_historical": season < current_year,
-        "data_available": season >= 1999,  # Based on nfl_data_py availability
-        "regular_season_weeks": 18 if season >= 2021 else 17 if season >= 2021 else 16,
+        "data_available": season >= 1999,
+        "regular_season_weeks": 18 if season >= 2021 else 17,
         "playoff_format": "expanded" if season >= 2020 else "traditional",
     }
 

@@ -1,4 +1,4 @@
-"""Enhanced URL management for NFL assets using nfl_data_py integration.
+"""Enhanced URL management for NFL assets using nflreadpy integration.
 
 Provides comprehensive URL mapping and management for team logos,
 player headshots, wordmarks, and other NFL assets.
@@ -9,62 +9,62 @@ from __future__ import annotations
 import re
 import warnings
 
-from .logos import NFL_TEAM_LOGOS
+from .logos import NFL_TEAM_LOGOS, normalize_team_abbreviation
 from .nfl_data_integration import get_nfl_data_manager
 
-# Team wordmark URLs with palette mode fixes
-# All teams use nflverse wordmarks with improved image processing to fix color issues
+# Team wordmark URLs synced with official nflverse-pbp repository
+_WORDMARK_BASE = "https://github.com/nflverse/nflverse-pbp/raw/master/wordmarks"
 NFL_TEAM_WORDMARKS: dict[str, str] = {
-    "ARI": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/ARI.png",
-    "ATL": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/ATL.png",
-    "BAL": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/BAL.png",
-    "BUF": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/BUF.png",
-    "CAR": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/CAR.png",
-    "CHI": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/CHI.png",
-    "CIN": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/CIN.png",
-    "CLE": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/CLE.png",
-    "DAL": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/DAL.png",
-    "DEN": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/DEN.png",
-    "DET": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/DET.png",
-    "GB": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/GB.png",
-    "HOU": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/HOU.png",
-    "IND": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/IND.png",
-    "JAC": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/JAC.png",
-    "KC": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/KC.png",
-    "LV": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/LV.png",
-    "LAC": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/LAC.png",
-    "LAR": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/LAR.png",
-    "MIA": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/MIA.png",
-    "MIN": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/MIN.png",
-    "NE": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/NE.png",
-    "NO": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/NO.png",
-    "NYG": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/NYG.png",
-    "NYJ": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/NYJ.png",
-    "PHI": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/PHI.png",
-    "PIT": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/PIT.png",
-    "SEA": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/SEA.png",
-    "SF": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/SF.png",
-    "TB": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/TB.png",
-    "TEN": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/TEN.png",
-    "WAS": "https://github.com/nflverse/nflfastR-data/raw/master/wordmarks/WAS.png",
+    "ARI": f"{_WORDMARK_BASE}/ARI.png",
+    "ATL": f"{_WORDMARK_BASE}/ATL.png",
+    "BAL": f"{_WORDMARK_BASE}/BAL.png",
+    "BUF": f"{_WORDMARK_BASE}/BUF.png",
+    "CAR": f"{_WORDMARK_BASE}/CAR.png",
+    "CHI": f"{_WORDMARK_BASE}/CHI.png",
+    "CIN": f"{_WORDMARK_BASE}/CIN.png",
+    "CLE": f"{_WORDMARK_BASE}/CLE.png",
+    "DAL": f"{_WORDMARK_BASE}/DAL.png",
+    "DEN": f"{_WORDMARK_BASE}/DEN.png",
+    "DET": f"{_WORDMARK_BASE}/DET.png",
+    "GB": f"{_WORDMARK_BASE}/GB.png",
+    "HOU": f"{_WORDMARK_BASE}/HOU.png",
+    "IND": f"{_WORDMARK_BASE}/IND.png",
+    "JAX": f"{_WORDMARK_BASE}/JAX.png",
+    "KC": f"{_WORDMARK_BASE}/KC.png",
+    "LA": f"{_WORDMARK_BASE}/LA.png",
+    "LAC": f"{_WORDMARK_BASE}/LAC.png",
+    "LV": f"{_WORDMARK_BASE}/LV.png",
+    "MIA": f"{_WORDMARK_BASE}/MIA.png",
+    "MIN": f"{_WORDMARK_BASE}/MIN.png",
+    "NE": f"{_WORDMARK_BASE}/NE.png",
+    "NO": f"{_WORDMARK_BASE}/NO.png",
+    "NYG": f"{_WORDMARK_BASE}/NYG.png",
+    "NYJ": f"{_WORDMARK_BASE}/NYJ.png",
+    "PHI": f"{_WORDMARK_BASE}/PHI.png",
+    "PIT": f"{_WORDMARK_BASE}/PIT.png",
+    "SEA": f"{_WORDMARK_BASE}/SEA.png",
+    "SF": f"{_WORDMARK_BASE}/SF.png",
+    "TB": f"{_WORDMARK_BASE}/TB.png",
+    "TEN": f"{_WORDMARK_BASE}/TEN.png",
+    "WAS": f"{_WORDMARK_BASE}/WAS.png",
 }
 
 
 class PlayerIDManager:
-    """Manages mapping between different player ID systems using nfl_data_py."""
+    """Manages mapping between different player ID systems using nflreadpy."""
 
     def __init__(self):
         """Initialize player ID manager."""
         self._nfl_data_manager = get_nfl_data_manager()
 
-        # Fallback test mappings if nfl_data_py is not available
+        # Fallback mappings if nflreadpy is not installed or offline
         self._test_mappings = {
             "00-0033873": "3139477",  # Patrick Mahomes
-            "00-0034796": "3918298",  # Josh Allen
+            "00-0034857": "3918298",  # Josh Allen
             "00-0019596": "2330",  # Tom Brady (retired)
             "00-0023459": "8439",  # Aaron Rodgers
-            "00-0031280": "3916387",  # Lamar Jackson
-            "00-0034857": "4035538",  # Justin Herbert
+            "00-0034796": "3916387",  # Lamar Jackson
+            "00-0036355": "4038941",  # Justin Herbert
         }
 
     def gsis_to_espn_id(self, gsis_id: str) -> str | None:
@@ -76,7 +76,7 @@ class PlayerIDManager:
         Returns:
             ESPN player ID if found, None otherwise
         """
-        # Try nfl_data_py first
+        # Try nflreadpy first
         espn_id = self._nfl_data_manager.gsis_to_espn(gsis_id)
         if espn_id:
             return espn_id
@@ -99,7 +99,7 @@ class PlayerIDManager:
         Returns:
             Dictionary with available player IDs
         """
-        # Try nfl_data_py first
+        # Try nflreadpy first
         result = self._nfl_data_manager.name_to_ids(player_name, team)
         if result and (result.get("gsis_id") or result.get("espn_id")):
             return result
@@ -108,11 +108,11 @@ class PlayerIDManager:
         normalized_name = player_name.lower().strip()
         test_players = {
             "patrick mahomes": {"gsis_id": "00-0033873", "espn_id": "3139477"},
-            "josh allen": {"gsis_id": "00-0034796", "espn_id": "3918298"},
+            "josh allen": {"gsis_id": "00-0034857", "espn_id": "3918298"},
             "tom brady": {"gsis_id": "00-0019596", "espn_id": "2330"},
             "aaron rodgers": {"gsis_id": "00-0023459", "espn_id": "8439"},
-            "lamar jackson": {"gsis_id": "00-0031280", "espn_id": "3916387"},
-            "justin herbert": {"gsis_id": "00-0034857", "espn_id": "4035538"},
+            "lamar jackson": {"gsis_id": "00-0034796", "espn_id": "3916387"},
+            "justin herbert": {"gsis_id": "00-0036355", "espn_id": "4038941"},
         }
 
         if normalized_name in test_players:
@@ -240,11 +240,18 @@ class AssetURLManager:
         Returns:
             URL to team logo
         """
-        team = team.upper()
-        if team not in self.logos:
-            msg = f"No logo URL found for team: {team}"
+        team_upper = team.upper()
+        if team_upper in self.logos:
+            return self.logos[team_upper]
+        try:
+            canonical = normalize_team_abbreviation(team_upper)
+        except ValueError:
+            msg = f"No logo URL found for team: {team_upper}"
             raise ValueError(msg)
-        return self.logos[team]
+        if canonical not in self.logos:
+            msg = f"No logo URL found for team: {team_upper}"
+            raise ValueError(msg)
+        return self.logos[canonical]
 
     def get_wordmark_url(self, team: str) -> str:
         """Get team wordmark URL.
@@ -255,11 +262,16 @@ class AssetURLManager:
         Returns:
             URL to team wordmark
         """
-        team = team.upper()
-        if team not in self.wordmarks:
-            # Fallback to logo if wordmark not available
-            return self.get_logo_url(team)
-        return self.wordmarks[team]
+        team_upper = team.upper()
+        if team_upper in self.wordmarks:
+            return self.wordmarks[team_upper]
+        try:
+            canonical = normalize_team_abbreviation(team_upper)
+            if canonical in self.wordmarks:
+                return self.wordmarks[canonical]
+        except ValueError:
+            pass
+        return self.get_logo_url(team_upper)
 
     def get_headshot_urls(
         self,

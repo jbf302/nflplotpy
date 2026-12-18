@@ -1,4 +1,4 @@
-"""High-level plotting functions with nfl_data_py integration."""
+"""High-level plotting functions with nflreadpy / nflverse integration."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from nflplotpy.matplotlib.artists import add_mean_lines, add_median_lines, add_n
 from nflplotpy.matplotlib.scales import apply_nfl_theme
 
 from .colors import get_team_colors
+from .dataframes import to_pandas as _to_pandas
 from .utils import clean_team_abbreviations, validate_teams
 
 if TYPE_CHECKING:
@@ -54,6 +55,9 @@ def plot_team_stats(
     Raises:
         ValueError: If required columns are missing or invalid
     """
+    # Accept Polars or pandas DataFrames seamlessly
+    data = _to_pandas(data)
+
     # Validate inputs
     required_cols = [x, y, team_column]
     missing_cols = [col for col in required_cols if col not in data.columns]
@@ -253,6 +257,8 @@ def plot_player_comparison(
     Raises:
         ValueError: If required data is missing
     """
+    data = _to_pandas(data)
+
     # Filter data for specified players
     player_data = data[data[player_column].isin(players)].copy()
 
@@ -444,7 +450,7 @@ def plot_game_flow(
     """Create game flow visualization with team branding.
 
     Args:
-        pbp_data: Play-by-play data from nfl_data_py
+        pbp_data: Play-by-play data from nflreadpy
         game_id: Game ID to plot
         backend: Plotting backend
         **kwargs: Additional arguments
@@ -454,7 +460,7 @@ def plot_game_flow(
 
     Note:
         This is a placeholder implementation. Full implementation would
-        require detailed analysis of nfl_data_py play-by-play structure.
+        require detailed analysis of nflreadpy play-by-play structure.
     """
     # Filter for specific game
     game_data = pbp_data[pbp_data["game_id"] == game_id].copy()

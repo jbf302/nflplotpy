@@ -2,7 +2,7 @@
 """
 nflplotpy Examples - 2024 NFL Season
 
-This script creates example plots using NFL data from nfl_data_py:
+This script creates example plots using NFL data from nflreadpy:
 1. All 32 teams offensive vs defensive EPA per play (2024 season)
 2. Division-by-division breakdown (8 subplots)
 3. Conference comparison
@@ -18,10 +18,10 @@ from matplotlib.gridspec import GridSpec
 import os
 import sys
 
-# Import nflplotpy and nfl_data_py
+# Import nflplotpy and nflreadpy
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", ".."))
 import nflplotpy as nflplot
-import nfl_data_py as nfl
+import nflreadpy as nfl
 
 
 def load_and_process_2024_data():
@@ -38,7 +38,8 @@ def load_and_process_2024_data():
         )
 
         # Load 2024 regular season data
-        pbp = nfl.import_pbp_data([2024])
+        from nflplotpy.core.nfl_data_integration import _to_pandas
+        pbp = _to_pandas(nfl.load_pbp(2024))
         print(f"Loaded {len(pbp):,} plays from 2024 season")
 
         # Filter for regular season only
@@ -137,7 +138,7 @@ def load_and_process_2024_data():
 def get_division_teams():
     """Get teams organized by division.
 
-    Uses the team abbreviations that match nfl_data_py output:
+    Uses the team abbreviations that match nflreadpy output:
     - JAX (not JAC) for Jacksonville Jaguars
     - LA (not LAR) for Los Angeles Rams
     """
@@ -786,12 +787,12 @@ def main():
         print("✓ Authentic team performance metrics (EPA per play)")
         print("✓ Professional NFL visualization styling")
         print("✓ Publication-quality output suitable for analysis")
-        print("\n🏈 Data source: nfl_data_py 2024 regular season play-by-play")
+        print("\n🏈 Data source: nflreadpy 2024 regular season play-by-play")
 
     except Exception as e:
         print(f"\n❌ Error creating plots: {e}")
         print(
-            "Make sure you have nfl_data_py installed and working internet connection"
+            "Make sure you have nflreadpy installed and working internet connection"
         )
         import traceback
 
