@@ -180,7 +180,7 @@ fig, ax = epa_df.nflplot.team_lollipop("net_epa", show_values=True, dark_mode=Tr
 anim_fig = weekly_df.nflplot.season_progression(backend="plotly", trail_length=4)
 ```
 
-- **Great Tables integration (`pip install nflplotpy[tables]`):**
+- **Great Tables integration (`pip install "nflplotpy[tables] @ git+https://github.com/jbf302/nflplotpy.git"`):**
 
 ```python
 from great_tables import GT
@@ -299,8 +299,8 @@ pytest tests/
 ## ⚡ Requirements
 
 - **Python**: 3.10+
-- **Core Dependencies**: matplotlib, pandas, numpy, pillow, requests, jinja2, platformdirs
-- **Optional**: nflreadpy (0.1+), plotly (5.0+), seaborn (0.12+)
+- **Core Dependencies**: matplotlib, pandas, numpy, pillow, requests, jinja2, platformdirs, narwhals
+- **Optional**: nflreadpy (0.1+), plotly (5.0+), seaborn (0.12+), great-tables (0.15+)
 
 ## 📄 License
 

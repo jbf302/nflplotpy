@@ -1,12 +1,12 @@
 [project]
 name = "nflplotpy"
-version = "0.9.0"
+version = "1.0.0"
 requires-python = ">=3.10"
 description = "Python NFL visualization package - nflplotR equivalent for matplotlib, plotly, and seaborn"
 urls = { Homepage = "https://github.com/jbf302/nflplotpy", Repository = "https://github.com/jbf302/nflplotpy", Issues = "https://github.com/jbf302/nflplotpy/issues" }
 authors = [{name = "Joel Feinberg", email = "jbf302@gmail.com"}]
 readme = "README.md"
-license = {text = "MIT"}
+license = "MIT"
 dependencies = [
     "platformdirs>=3.0.0",
     "matplotlib>=3.6.0",
@@ -18,10 +18,9 @@ dependencies = [
     "narwhals>=1.0.0",
 ]
 classifiers = [
-    'Development Status :: 4 - Beta',
+    'Development Status :: 5 - Production/Stable',
     'Intended Audience :: Developers',
     'Intended Audience :: Science/Research',
-    'License :: OSI Approved :: MIT License',
     'Operating System :: OS Independent',
     'Programming Language :: Python',
     'Programming Language :: Python :: 3',

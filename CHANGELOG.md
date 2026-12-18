@@ -5,7 +5,16 @@ All notable changes to nflplotpy will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-18
+
+### Added
+- **DataFrame-agnostic interop (`narwhals`)**: Core plotting and table helpers accept pandas, Polars (`nflreadpy`), PyArrow, and other `narwhals`-compatible frames directly without requiring `.to_pandas()`.
+- **`df.nflplot` accessor**: `NFLPlotAccessor` and `register_accessors()` for piping plots directly from pandas and Polars DataFrames, plus rich `_repr_html_()` previews in notebooks.
+- **Flagship chart recipes (`nflplotpy.charts`)**: `plot_epa_scatter()`, `plot_team_tiers()`, `plot_team_dumbbell()`, `plot_team_lollipop()`, `plot_team_bump_chart()`, `plot_win_probability()`, `plot_season_progression()` (animated Plotly/matplotlib), `create_nfl_field()`, `add_nfl_field_logos()`, `apply_publication_theme()`, and `add_attribution_footer()`.
+- **Overlap avoidance & smart layout**: Force-directed `repel_positions()` for logo scatter plots (with optional leader lines) and spotlight highlighting (`highlight`, `dim_alpha`, `dim_grayscale`).
+- **Registry, asset store & image transforms**: `TeamRegistry`, `PlayerResolver`, concurrent `AssetStore` (LRU memory + TTL disk cache via `platformdirs`), perceptual `size_inches` scaling, `ImageTransform` (`grayscale`, `tint`, `circle_crop`, `border_color`, `badge`), `resolve_dark_mode_color()`, and `resolve_matchup_colors()` for clash-free team color pairs.
+- **Great Tables integration (`nflplotpy[tables]`)**: `fmt_nfl_logo()`, `fmt_nfl_wordmark()`, `fmt_nfl_headshot()`, `fmt_nfl_player()`, `fmt_pct_bar()`, `cols_label_nfl()`, `style_nfl_table()`, and `save_nfl_table()`.
+- **Gallery script & tests**: Added `examples/v1_gallery_2026.py` (with `--offline` support), `tests/test_v1_features.py`, and `tests/test_v1_wave2.py`.
 
 ### Changed
 - Migrated optional NFL data integration from the archived `nfl_data_py` to `nflreadpy` (with Polars-to-pandas conversion support and no hard `pyarrow` requirement).
