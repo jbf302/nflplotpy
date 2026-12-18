@@ -24,22 +24,22 @@ This document provides comprehensive documentation for all functions and classes
 
 ### Basic Installation
 ```bash
-pip install nflplotpy
+pip install git+https://github.com/jbf302/nflplotpy.git
 ```
 
 ### With Optional Dependencies
 ```bash
 # For plotly support
-pip install nflplotpy[plotly]
+pip install "nflplotpy[plotly] @ git+https://github.com/jbf302/nflplotpy.git"
 
 # For seaborn integration  
-pip install nflplotpy[seaborn]
+pip install "nflplotpy[seaborn] @ git+https://github.com/jbf302/nflplotpy.git"
 
-# For nfl_data_py integration
-pip install nflplotpy[nfldata]
+# For nflreadpy integration
+pip install "nflplotpy[nflreadpy] @ git+https://github.com/jbf302/nflplotpy.git"
 
 # Install everything
-pip install nflplotpy[all]
+pip install "nflplotpy[all] @ git+https://github.com/jbf302/nflplotpy.git"
 ```
 
 ### Basic Usage
@@ -428,7 +428,7 @@ nfl.nfl_sitrep()
 
 ### Player ID Management
 
-#### Enhanced player ID support with `nfl_data_py` integration:
+#### Enhanced player ID support with `nflreadpy` integration:
 - Automatic ID type detection
 - Fuzzy name matching  
 - Cross-reference between ESPN, GSIS, and NFL IDs
@@ -508,7 +508,7 @@ fig.show()
 
 - **Examples**: See `examples/` directory for comprehensive usage examples
 - **Advanced Guide**: `ADVANCED_FEATURES_GUIDE.md` for complex visualizations
-- **GitHub**: [nflplotpy repository](https://github.com/joelfeinberg/nflplotpy) for latest updates
+- **GitHub**: [nflplotpy repository](https://github.com/jbf302/nflplotpy) for latest updates
 - **Issues**: Report bugs and request features on GitHub
 
-This documentation covers all 63+ functions available in nflplotpy v2.0, providing complete feature parity with R's nflplotR package plus additional Python-specific enhancements.
+This documentation covers the functions and classes available in nflplotpy, inspired by R's nflplotR package.

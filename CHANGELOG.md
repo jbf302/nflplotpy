@@ -5,7 +5,24 @@ All notable changes to nflplotpy will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.9.0] - 2024-12-XX
+## [Unreleased]
+
+### Changed
+- Migrated optional NFL data integration from the archived `nfl_data_py` to `nflreadpy` (with Polars-to-pandas conversion support and no hard `pyarrow` requirement).
+- Raised minimum Python version to `>=3.10` to match `nflreadpy` and drop EOL Python 3.8/3.9.
+- Replaced deprecated `appdirs` with `platformdirs`.
+- Synced team colors, ESPN logo URLs, and `nflverse-pbp` wordmark URLs with the official `nflverse` `teams_colors_logos` dataset (`nflreadpy.load_teams()`).
+- Standardized canonical team abbreviations to nflverse conventions (`JAX`, `LA`) while continuing to normalize aliases (`JAC`, `LAR`, `ARZ`, `WSH`, `NOR`, `NOS`, etc.) across validation and lookup functions.
+- Reorganized documentation by moving user guides into `docs/` and removing internal status notes; updated install instructions, links, and metadata to point to `github.com/jbf302/nflplotpy`.
+
+### Fixed
+- Fixed `pyproject.toml` setuptools discovery so all subpackages (`core`, `matplotlib`, `plotly`, `seaborn`, `pandas`, `data`) are included in built distributions.
+- Implemented real downloading and caching in `NFLAssetManager.get_headshot()` and `NFLAssetManager.get_wordmark()` (previously returned grey placeholder images).
+- Exported `add_team_wordmark` and `add_player_headshot` at the top level of `nflplotpy`.
+- Corrected fallback GSIS/ESPN player IDs for Josh Allen, Lamar Jackson, and Justin Herbert, and improved name-matching ranking to prefer active players with ESPN IDs.
+- Updated `get_nflverse_info()`, `User-Agent`, `get_season_info()`, `nfl_sitrep()`, and `get_player_team_mapping()`.
+
+## [0.9.0] - 2025-08-24
 
 ### 🎉 Major Release - Feature Complete Beta
 

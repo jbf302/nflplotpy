@@ -6,7 +6,7 @@ Welcome to the nflplotpy examples directory! This collection of scripts demonstr
 
 1. **Install Requirements**
    ```bash
-   pip install -e .  # Install nfl_data_py with nflplotpy
+   pip install -e ".[all]"
    ```
 
 2. **Run Examples**
@@ -15,10 +15,7 @@ Welcome to the nflplotpy examples directory! This collection of scripts demonstr
    python nflplotpy_demo.py
    
    # Real NFL data examples with team logos
-   python real_data_examples.py
-   
-   # Quick functionality test
-   python quick_test.py
+   python nfl_examples.py
    ```
 
 ## 📊 Available Examples
@@ -30,7 +27,7 @@ Welcome to the nflplotpy examples directory! This collection of scripts demonstr
 - 👤 **Player Headshots**: Real ESPN player photos in plots
 - 📊 **Advanced Analytics**: EPA vs Completion + YAC EPA analysis
 - 🔍 **Player ID System**: Auto-detection of ESPN/GSIS IDs and names
-- 📈 **Real Data**: 2024 NFL play-by-play data from nfl_data_py
+- 📈 **Real Data**: 2024 NFL play-by-play data from nflreadpy
 - 🎯 **Interactive Elements**: Hover-style annotations and quadrant analysis
 
 **Key Features:**
@@ -86,7 +83,7 @@ Welcome to the nflplotpy examples directory! This collection of scripts demonstr
 - 📊 **Matplotlib Integration**: Dots vs logos comparison
 - 🚀 **High-Level Functions**: One-line plotting with `plot_team_stats()`
 - 🎯 **Color Palettes**: Advanced color management
-- 📈 **Real Data Integration**: Using nfl_data_py for authentic data
+- 📈 **Real Data Integration**: Using nflreadpy for authentic data
 
 **Key Features:**
 - Side-by-side comparison of traditional dots vs modern team logos
@@ -99,7 +96,7 @@ Welcome to the nflplotpy examples directory! This collection of scripts demonstr
 - `high_level_team_plot.png`
 - `real_data_demo.png` (if internet available)
 
-### 2. `real_data_examples.py` - Authentic NFL Analytics
+### 5. `nfl_examples.py` - Authentic NFL Analytics
 
 **What it demonstrates:**
 - 📊 **Real 2024 NFL Data**: Live play-by-play analysis
@@ -115,17 +112,9 @@ Welcome to the nflplotpy examples directory! This collection of scripts demonstr
 - Division and conference comparisons
 
 **Output Files:**
-- `2024_real_all_teams_epa.png` - All 32 teams overview
-- `2024_real_divisions_epa.png` - 8 division breakdown
-- `2024_real_conferences_epa.png` - AFC vs NFC comparison
-
-### 3. `quick_test.py` - Fast Functionality Check
-
-**What it demonstrates:**
-- ⚡ **Quick Setup Test**: Verify installation
-- 🎨 **Basic Colors**: Simple color retrieval
-- 🏈 **Logo Loading**: Test logo download system
-- ✅ **System Check**: Validate all components work
+- `2024_all_teams_epa.png` - All 32 teams overview
+- `2024_divisions_epa.png` - 8 division breakdown
+- `2024_conferences_epa.png` - AFC vs NFC comparison
 
 ## 🔑 Key Features Explained
 
@@ -216,7 +205,7 @@ If logos aren't loading:
 
 ### Data Issues  
 If real data examples fail:
-1. Ensure `nfl_data_py` is installed
+1. Ensure `nflreadpy` is installed
 2. Check internet connection for data download
 3. Verify year parameter (2024 data availability)
 
@@ -239,7 +228,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), '..', '..'))
 
 - **Package Documentation**: See parent directory README files
 - **Function Documentation**: All functions have detailed docstrings
-- **nfl_data_py Integration**: Check nfl_data_py documentation for data options
+- **nflreadpy Integration**: Check nflreadpy documentation for data options
 - **Matplotlib Integration**: Standard matplotlib customization applies
 
 ---

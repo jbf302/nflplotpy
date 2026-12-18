@@ -57,11 +57,11 @@ pip install dist/nflplotpy-*.whl
 **nflplotpy/core/**: Foundation modules
 - `colors.py`: NFL team color palettes and management
 - `logos.py`: Asset downloading and caching (NFLAssetManager) 
-- `urls.py`: Comprehensive URL management with nfl_data_py integration
+- `urls.py`: Comprehensive URL management with nflreadpy integration
 - `plotting.py`: High-level plotting functions
 - `utils.py`: Team validation, factors, and system utilities
 - `assets.py`: Asset management utilities
-- `nfl_data_integration.py`: nfl_data_py integration layer for player ID mapping
+- `nfl_data_integration.py`: nflreadpy integration layer for player ID mapping
 
 **Backend Integrations**:
 - `matplotlib/`: Matplotlib artists, elements, scales, and preview
@@ -84,30 +84,30 @@ The package supports multiple player identification methods:
 - **Player Names**: Fuzzy matching against player database
 - **Auto-detection**: Automatically determines ID type and converts between formats
 
-Uses `nfl_data_py` for player ID mapping with graceful fallbacks when unavailable.
+Uses `nflreadpy` (`load_players()`) for player ID mapping with graceful fallbacks when unavailable.
 
 ### Asset Management
 
-- **Logos**: Team logos cached locally, downloaded from nflverse GitHub
-- **Wordmarks**: Team wordmark images from nflverse repository
+- **Logos**: Team logos cached locally, synced with nflverse/ESPN URLs
+- **Wordmarks**: Team wordmark images from nflverse-pbp repository
 - **Headshots**: Player photos from ESPN with ID-based URLs
-- **Caching**: Comprehensive caching system for all assets using appdirs
+- **Caching**: Comprehensive caching system for all assets using platformdirs
 
 ## Testing Notes
 
 - Full test suite with 108+ tests covering all functionality
-- Tests work with and without nfl_data_py installed (fallback system)
+- Tests work with and without nflreadpy installed (fallback system)
 - Cross-platform compatibility (Windows, macOS, Linux)
 - Mock data available for testing when external dependencies unavailable
 
 ## Key Dependencies
 
-**Core**: matplotlib, pandas, numpy, pillow, requests, jinja2, appdirs
-**Optional**: plotly (5.0+), seaborn (0.11+), nfl_data_py (0.3.0+)
+**Core**: matplotlib, pandas, numpy, pillow, requests, jinja2, platformdirs
+**Optional**: plotly (5.0+), seaborn (0.12+), nflreadpy (0.1.0+)
 
 ## Development Notes
 
-- Python 3.8+ support with type hints
+- Python 3.10+ support with type hints
 - Ruff for linting/formatting (line length 88)
 - MyPy for type checking with strict configuration
 - Uses nflverse ecosystem URLs and standards
