@@ -160,7 +160,7 @@ def load_qb_data():
     try:
         # Load play-by-play data for 2024
         from nflplotpy.core.nfl_data_integration import _to_pandas
-        pbp_data = _to_pandas(nfl.load_pbp(2024))
+        pbp_data = _to_pandas(nfl.load_pbp(2026))
 
         # Filter for QB plays and calculate EPA metrics
         qb_plays = pbp_data[

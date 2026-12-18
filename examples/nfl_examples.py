@@ -39,7 +39,7 @@ def load_and_process_2024_data():
 
         # Load 2024 regular season data
         from nflplotpy.core.nfl_data_integration import _to_pandas
-        pbp = _to_pandas(nfl.load_pbp(2024))
+        pbp = _to_pandas(nfl.load_pbp(2026))
         print(f"Loaded {len(pbp):,} plays from 2024 season")
 
         # Filter for regular season only

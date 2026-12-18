@@ -34,25 +34,75 @@ plt.show()
 
 ## 🖼️ Gallery & Examples
 
-### Team Performance Analysis with Real NFL Data
+*All visuals below are generated directly from live 2025–2026 `nflreadpy` data (through Week 15, 2026) via [`examples/v1_gallery_2026.py`](examples/v1_gallery_2026.py).*
 
-<div align="center">
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <strong>Team Efficiency (Dark Mode + Repulsion)</strong><br/>
+      <img src="examples/gallery_2026/epa_scatter_dark.png" alt="2026 NFL Team Efficiency" />
+    </td>
+    <td align="center" width="50%">
+      <strong>Net-EPA Team Tiers</strong><br/>
+      <img src="examples/gallery_2026/team_tiers_dark.png" alt="2026 NFL Net-EPA Tiers" />
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <strong>Weekly Rank Trajectory (Bump Chart)</strong><br/>
+      <img src="examples/gallery_2026/bump_chart_2026.png" alt="2026 NFC North Rank Trajectory" />
+    </td>
+    <td align="center" width="50%">
+      <strong>Win Probability (Clash-Resolved Colors)</strong><br/>
+      <img src="examples/gallery_2026/win_probability_2026.png" alt="2026 Win Probability Chart" />
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <strong>Great Tables QB Leaders</strong><br/>
+      <img src="examples/gallery_2026/qb_leaders_table_2026.png" alt="2026 NFL QB Efficiency Leaders" />
+    </td>
+    <td align="center" width="50%">
+      <strong>Year-over-Year Shift (2025 → 2026)</strong><br/>
+      <img src="examples/gallery_2026/epa_dumbbell_2025_2026.png" alt="2025 to 2026 Net EPA Shift" />
+    </td>
+  </tr>
+</table>
 
-**All Teams EPA Analysis**  
-![All Teams EPA](examples/2024_all_teams_epa.png)
-
-**Division Breakdown**  
-![Division Breakdown](examples/2024_divisions_epa.png)
-
-*Examples using real 2024 NFL Expected Points Added (EPA) data with team logos*
-
-</div>
+<details>
+<summary><strong>More gallery visuals</strong> (Spotlight, Lollipop, Matchup Field, Image Transforms)</summary>
+<br/>
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <strong>Spotlight Highlighting</strong><br/>
+      <img src="examples/gallery_2026/epa_scatter_spotlight.png" alt="2026 Top-4 Contenders Spotlight" />
+    </td>
+    <td align="center" width="50%">
+      <strong>Logo-Tipped Lollipop</strong><br/>
+      <img src="examples/gallery_2026/net_epa_lollipop.png" alt="2026 Net EPA per Play Lollipop" />
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <strong>Matchup Field Canvas (Clash-Resolved End Zones)</strong><br/>
+      <img src="examples/gallery_2026/field_kc_vs_sf.png" alt="KC vs SF Matchup Field" width="80%" />
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <strong>ImageTransform Showcase</strong><br/>
+      <img src="examples/gallery_2026/image_transforms_showcase.png" alt="ImageTransform Showcase" width="85%" />
+    </td>
+  </tr>
+</table>
+</details>
 
 ### 📚 **Comprehensive Examples Available**
 
 Check out our [examples directory](examples/) for detailed code and documentation:
 
-- **[`v1_gallery_2026.py`](examples/v1_gallery_2026.py)**: Generates dark-mode EPA scatter, team tiers, net-EPA lollipop, interactive Plotly scatter, and matchup field (supports `--offline`)
+- **[`v1_gallery_2026.py`](examples/v1_gallery_2026.py)**: Generates the full v1.0.0 showcase — EPA scatter, spotlight, tiers, lollipop, 2025→2026 dumbbell, bump chart, win probability, field canvas, `ImageTransform`, interactive Plotly scatter & animated progression, and Great Tables QB leaders (supports `--offline`)
 - **[`nfl_examples.py`](examples/nfl_examples.py)**: NFL EPA analysis with team logos
 - **[`nflplotpy_demo.py`](examples/nflplotpy_demo.py)**: Feature demonstrations (colors, logos, themes)
 - **[`qb_headshots_analysis.py`](examples/qb_headshots_analysis.py)**: QB efficiency scatter plot with player headshots
@@ -132,7 +182,7 @@ styled_hs = nflplot.style_with_headshots(
 table = nflplot.create_nfl_table(
     standings_df, 
     team_column='team',
-    title='2024 NFL Standings'
+    title='2026 NFL Standings'
 )
 table.save_html('standings.html')
 ```

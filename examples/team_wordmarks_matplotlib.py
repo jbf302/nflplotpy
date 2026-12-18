@@ -108,7 +108,7 @@ def load_2024_team_data():
     try:
         # Load 2024 schedule data
         from nflplotpy.core.nfl_data_integration import _to_pandas
-        schedule = _to_pandas(nfl.load_schedules(2024))
+        schedule = _to_pandas(nfl.load_schedules(2026))
         completed_games = schedule[schedule["result"].notna()].copy()
 
         team_stats = []

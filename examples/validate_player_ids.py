@@ -116,7 +116,7 @@ def validate_2024_qb_ids():
         # Load 2024 play-by-play data
         print("Loading 2024 play-by-play data...")
         from nflplotpy.core.nfl_data_integration import _to_pandas
-        pbp_data = _to_pandas(nfl.load_pbp(2024))
+        pbp_data = _to_pandas(nfl.load_pbp(2026))
 
         # Get top QBs by attempts
         qb_data = pbp_data[

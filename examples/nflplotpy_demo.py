@@ -328,7 +328,7 @@ def demo_with_real_nfl_data():
         # Load actual 2024 NFL data
         print("Loading 2024 play-by-play data...")
         from nflplotpy.core.nfl_data_integration import _to_pandas
-        pbp = _to_pandas(nfl.load_pbp(2024))
+        pbp = _to_pandas(nfl.load_pbp(2026))
 
         # Filter for regular season
         pbp_reg = pbp[pbp["season_type"] == "REG"]
