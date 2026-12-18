@@ -5,7 +5,33 @@ All notable changes to nflplotpy will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.9.0] - 2024-12-XX
+## [1.0.0] - 2026-12-18
+
+### Added
+- **DataFrame-agnostic interop (`narwhals`)**: Core plotting and table helpers accept pandas, Polars (`nflreadpy`), PyArrow, and other `narwhals`-compatible frames directly without requiring `.to_pandas()`.
+- **`df.nflplot` accessor**: `NFLPlotAccessor` and `register_accessors()` for piping plots directly from pandas and Polars DataFrames, plus rich `_repr_html_()` previews in notebooks.
+- **Flagship chart recipes (`nflplotpy.charts`)**: `plot_epa_scatter()`, `plot_team_tiers()`, `plot_team_dumbbell()`, `plot_team_lollipop()`, `plot_team_bump_chart()`, `plot_win_probability()`, `plot_season_progression()` (animated Plotly/matplotlib), `create_nfl_field()`, `add_nfl_field_logos()`, `apply_publication_theme()`, and `add_attribution_footer()`.
+- **Overlap avoidance & smart layout**: Force-directed `repel_positions()` for logo scatter plots (with optional leader lines) and spotlight highlighting (`highlight`, `dim_alpha`, `dim_grayscale`).
+- **Registry, asset store & image transforms**: `TeamRegistry`, `PlayerResolver`, concurrent `AssetStore` (LRU memory + TTL disk cache via `platformdirs`), perceptual `size_inches` scaling, `ImageTransform` (`grayscale`, `tint`, `circle_crop`, `border_color`, `badge`), `resolve_dark_mode_color()`, and `resolve_matchup_colors()` for clash-free team color pairs.
+- **Great Tables integration (`nflplotpy[tables]`)**: `fmt_nfl_logo()`, `fmt_nfl_wordmark()`, `fmt_nfl_headshot()`, `fmt_nfl_player()`, `fmt_pct_bar()`, `cols_label_nfl()`, `style_nfl_table()`, and `save_nfl_table()`.
+- **Gallery script & tests**: Added `examples/v1_gallery_2026.py` (with `--offline` support), `tests/test_v1_features.py`, and `tests/test_v1_wave2.py`.
+
+### Changed
+- Migrated optional NFL data integration from the archived `nfl_data_py` to `nflreadpy` (with Polars-to-pandas conversion support and no hard `pyarrow` requirement).
+- Raised minimum Python version to `>=3.10` to match `nflreadpy` and drop EOL Python 3.8/3.9.
+- Replaced deprecated `appdirs` with `platformdirs`.
+- Synced team colors, ESPN logo URLs, and `nflverse-pbp` wordmark URLs with the official `nflverse` `teams_colors_logos` dataset (`nflreadpy.load_teams()`).
+- Standardized canonical team abbreviations to nflverse conventions (`JAX`, `LA`) while continuing to normalize aliases (`JAC`, `LAR`, `ARZ`, `WSH`, `NOR`, `NOS`, etc.) across validation and lookup functions.
+- Reorganized documentation by moving user guides into `docs/` and removing internal status notes; updated install instructions, links, and metadata to point to `github.com/jbf302/nflplotpy`.
+
+### Fixed
+- Fixed `pyproject.toml` setuptools discovery so all subpackages (`core`, `matplotlib`, `plotly`, `seaborn`, `pandas`, `data`) are included in built distributions.
+- Implemented real downloading and caching in `NFLAssetManager.get_headshot()` and `NFLAssetManager.get_wordmark()` (previously returned grey placeholder images).
+- Exported `add_team_wordmark` and `add_player_headshot` at the top level of `nflplotpy`.
+- Corrected fallback GSIS/ESPN player IDs for Josh Allen, Lamar Jackson, and Justin Herbert, and improved name-matching ranking to prefer active players with ESPN IDs.
+- Updated `get_nflverse_info()`, `User-Agent`, `get_season_info()`, `nfl_sitrep()`, and `get_player_team_mapping()`.
+
+## [0.9.0] - 2025-08-24
 
 ### 🎉 Major Release - Feature Complete Beta
 

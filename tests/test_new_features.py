@@ -116,7 +116,7 @@ class TestPandasStyling:
 
         # Should contain img tags for wordmarks
         assert "img src=" in html
-        assert "nflfastR-data" in html  # Should contain nflverse wordmark URLs
+        assert "nflverse-pbp" in html  # Should contain nflverse wordmark URLs
 
 
 class TestMatplotlibPreview:

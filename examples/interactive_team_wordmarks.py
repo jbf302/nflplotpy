@@ -10,7 +10,7 @@ This script creates an interactive Plotly visualization showing:
 - Team wordmarks displayed on x-axis
 
 Requirements:
-- nflplotpy[all] or nflplotpy with plotly and nfl_data_py installed
+- nflplotpy[all] or nflplotpy with plotly and nflreadpy installed
 - plotly
 """
 
@@ -25,12 +25,12 @@ import pandas as pd
 import numpy as np
 
 try:
-    import nfl_data_py as nfl
+    import nflreadpy as nfl
 
     NFL_DATA_AVAILABLE = True
 except ImportError:
     NFL_DATA_AVAILABLE = False
-    print("nfl_data_py not available. Using sample data instead.")
+    print("nflreadpy not available. Using sample data instead.")
 
 import nflplotpy as nflplot
 from nflplotpy.plotly.traces import create_team_bar
@@ -118,7 +118,8 @@ def load_team_performance_data():
             print(f"Loading {year} season data...")
 
             # Load schedule data
-            schedule = nfl.import_schedules([year])
+            from nflplotpy.core.nfl_data_integration import _to_pandas
+            schedule = _to_pandas(nfl.load_schedules(year))
 
             # Calculate team stats from completed games
             completed_games = schedule[schedule["result"].notna()].copy()

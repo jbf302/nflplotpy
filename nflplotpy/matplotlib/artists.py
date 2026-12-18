@@ -9,10 +9,19 @@ from matplotlib.artist import Artist
 from matplotlib.offsetbox import AnnotationBbox, OffsetImage
 from PIL import Image
 
+from nflplotpy.core.layout import compute_axes_data_radii, repel_positions
 from nflplotpy.core.logos import get_asset_manager, get_team_logo
+from nflplotpy.core.transforms import (
+    ImageTransform,
+    apply_transform,
+    compute_offset_zoom,
+    create_spotlight_transforms,
+)
 from nflplotpy.core.utils import validate_teams
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     import matplotlib.pyplot as plt
 
 
@@ -118,8 +127,12 @@ def add_nfl_logo(
     alpha: float = 1.0,
     zorder: int = 10,
     target_width_pixels: int | None = None,
+    *,
+    size_inches: float | None = None,
+    size_mode: str = "equal_area",
+    image_transform: ImageTransform | None = None,
     **kwargs,
-) -> AnnotationBbox:
+) -> AnnotationBbox | None:
     """Add NFL team logo to matplotlib axes.
 
     Equivalent to nflplotR's geom_nfl_logos().
@@ -129,62 +142,57 @@ def add_nfl_logo(
         team: Team abbreviation
         x: X position
         y: Y position
-        width: Logo width (as fraction of axes width) - ignored if
-            target_width_pixels is set
+        width: Logo width (legacy zoom multiplier ``width * 10``) - ignored if
+            ``size_inches`` or ``target_width_pixels`` is set
         height: Logo height (if None, maintains aspect ratio)
         alpha: Transparency level (0-1)
         zorder: Drawing order
         target_width_pixels: Target width in pixels for consistent sizing
             (overrides width parameter)
-        **kwargs: Additional arguments passed to AnnotationBbox
+        size_inches: Target physical size in inches, normalized across differing
+            source PNG resolutions and aspect ratios (overrides width)
+        size_mode: Perceptual sizing mode when ``size_inches`` is set
+            (``"equal_area"``, ``"width"``, ``"height"``, or ``"max_dim"``)
+        image_transform: Optional :class:`~nflplotpy.core.transforms.ImageTransform`
+        **kwargs: Additional arguments passed to AnnotationBbox (including
+            matplotlib's ``transform`` coordinate transform)
 
     Returns:
-        AnnotationBbox containing the logo
+        AnnotationBbox containing the logo, or None if loading fails
 
     Raises:
         ValueError: If team abbreviation is invalid
     """
+    _ = height
     # Validate team
     validate_teams(team)
 
     try:
-        # Get logo image
+        # Get logo image and apply optional transform
         pil_image = get_team_logo(team)
+        if image_transform is not None:
+            pil_image = apply_transform(pil_image, image_transform)
 
-        # For adaptive sizing, resize the PIL image first before converting to numpy
-        if target_width_pixels is not None:
-            # Get original dimensions
+        if size_inches is not None:
+            fig_dpi = ax.figure.dpi if ax.figure is not None else 100.0
+            zoom = compute_offset_zoom(pil_image, fig_dpi, size_inches, mode=size_mode)
+        elif target_width_pixels is not None:
             orig_width, orig_height = pil_image.size
-
-            # Calculate new height maintaining aspect ratio
             aspect_ratio = orig_height / orig_width
-            new_height = int(target_width_pixels * aspect_ratio)
-
-            # Resize the PIL image to exact target dimensions
+            new_height = max(1, int(target_width_pixels * aspect_ratio))
             pil_image = pil_image.resize(
                 (target_width_pixels, new_height), Image.Resampling.LANCZOS
             )
-
-            # Now use zoom=1 since we've already resized
             zoom = 1.0
         else:
-            # Fallback to old method with zoom scaling
             zoom = width * 10
 
-        # Convert PIL to numpy array after any resizing
         image_array = np.array(pil_image)
-
-        # Create OffsetImage with calculated zoom
         offset_image = OffsetImage(image_array, zoom=zoom, alpha=alpha)
-
-        # Create AnnotationBbox
         ab = AnnotationBbox(
             offset_image, (x, y), frameon=False, pad=0, zorder=zorder, **kwargs
         )
-
-        # Add to axes
         ax.add_artist(ab)
-
         return ab
 
     except Exception:
@@ -198,6 +206,18 @@ def add_nfl_logos(
     y: list[float] | np.ndarray,
     width: float = 0.1,
     target_width_pixels: int | None = None,
+    *,
+    size_inches: float | None = None,
+    size_mode: str = "equal_area",
+    image_transform: ImageTransform | None = None,
+    highlight: Iterable[str] | None = None,
+    dim_alpha: float = 0.25,
+    dim_grayscale: bool = True,
+    prefetch: bool = False,
+    repel: bool = False,
+    repel_padding: float = 0.08,
+    leader_lines: bool = True,
+    leader_line_kwargs: dict | None = None,
     **kwargs,
 ) -> list[AnnotationBbox]:
     """Add multiple NFL team logos to matplotlib axes.
@@ -207,9 +227,16 @@ def add_nfl_logos(
         teams: List of team abbreviations
         x: X positions (must be same length as teams)
         y: Y positions (must be same length as teams)
-        width: Logo width for all logos - ignored if target_width_pixels is set
+        width: Logo width for all logos - ignored if ``size_inches`` or
+            ``target_width_pixels`` is set
         target_width_pixels: Target width in pixels for consistent sizing
-            across all logos
+        size_inches: Target physical size in inches (perceptually normalized)
+        size_mode: ``"equal_area"``, ``"width"``, ``"height"``, or ``"max_dim"``
+        image_transform: Optional base :class:`ImageTransform` applied to all logos
+        highlight: Optional team abbreviations to spotlight (others dimmed)
+        dim_alpha: Alpha multiplier for non-highlighted teams
+        dim_grayscale: Whether to grayscale non-highlighted teams
+        prefetch: Concurrently prefetch logos before rendering
         **kwargs: Additional arguments passed to add_nfl_logo
 
     Returns:
@@ -222,8 +249,57 @@ def add_nfl_logos(
         msg = "teams, x, and y must have the same length"
         raise ValueError(msg)
 
+    if prefetch and len(teams) > 1:
+        get_asset_manager().prefetch_logos(teams)
+
+    orig_x = np.asarray(x, dtype=float)
+    orig_y = np.asarray(y, dtype=float)
+    draw_x, draw_y = orig_x, orig_y
+
+    if repel and len(teams) > 1:
+        eff_inches = size_inches if size_inches is not None else max(0.25, width * 4.0)
+        rx, ry = compute_axes_data_radii(ax, eff_inches)
+        x_lo, x_hi = ax.get_xlim()
+        y_lo, y_hi = ax.get_ylim()
+        draw_x, draw_y = repel_positions(
+            orig_x,
+            orig_y,
+            radius_x=rx,
+            radius_y=ry,
+            bounds=(x_lo, x_hi, y_lo, y_hi),
+            padding=repel_padding,
+        )
+        if leader_lines:
+            lk = {"color": "#94a3b8", "linewidth": 0.9, "alpha": 0.65, "zorder": 5}
+            if leader_line_kwargs:
+                lk.update(leader_line_kwargs)
+            thresh_x = rx * 0.2
+            thresh_y = ry * 0.2
+            for ox, oy, nx, ny in zip(orig_x, orig_y, draw_x, draw_y, strict=True):
+                if abs(nx - ox) > thresh_x or abs(ny - oy) > thresh_y:
+                    ax.plot([ox, nx], [oy, ny], **lk)
+
+    base_zorder = int(kwargs.pop("zorder", 10))
+    spotlight = (
+        create_spotlight_transforms(
+            teams,
+            highlight,
+            dim_alpha=dim_alpha,
+            dim_grayscale=dim_grayscale,
+            base_zorder=base_zorder,
+            highlight_zorder=base_zorder + 10,
+            base_transform=image_transform,
+        )
+        if highlight is not None
+        else None
+    )
+
     annotations = []
-    for team, xi, yi in zip(teams, x, y):
+    for team, xi, yi in zip(teams, draw_x, draw_y, strict=True):
+        item_transform = image_transform
+        item_zorder = base_zorder
+        if spotlight is not None and team in spotlight:
+            item_transform, item_zorder = spotlight[team]
         ab = add_nfl_logo(
             ax,
             team,
@@ -231,6 +307,10 @@ def add_nfl_logos(
             yi,
             width=width,
             target_width_pixels=target_width_pixels,
+            size_inches=size_inches,
+            size_mode=size_mode,
+            image_transform=item_transform,
+            zorder=item_zorder,
             **kwargs,
         )
         if ab is not None:
@@ -240,7 +320,18 @@ def add_nfl_logos(
 
 
 def add_nfl_headshot(
-    ax: plt.Axes, player_id: str, x: float, y: float, width: float = 0.1, **kwargs
+    ax: plt.Axes,
+    player_id: str | int,
+    x: float,
+    y: float,
+    width: float = 0.1,
+    id_type: str = "auto",
+    size: str = "full",
+    *,
+    size_inches: float | None = None,
+    size_mode: str = "equal_area",
+    image_transform: ImageTransform | None = None,
+    **kwargs,
 ) -> AnnotationBbox | None:
     """Add NFL player headshot to matplotlib axes.
 
@@ -248,38 +339,36 @@ def add_nfl_headshot(
 
     Args:
         ax: Matplotlib axes
-        player_id: Player ID or name
+        player_id: ESPN ID, GSIS ID, or player name
         x: X position
         y: Y position
-        width: Headshot width
+        width: Headshot width (ignored when ``size_inches`` is set)
+        id_type: Identifier type ('auto', 'espn', 'gsis', 'name')
+        size: Image size ('full' or 'small')
+        size_inches: Optional target physical size in inches
+        size_mode: Perceptual sizing mode when ``size_inches`` is set
+        image_transform: Optional :class:`ImageTransform` (e.g. ``circle_crop=True``)
         **kwargs: Additional arguments
 
     Returns:
-        AnnotationBbox containing the headshot
-
-    Note:
-        Currently uses placeholder implementation.
+        AnnotationBbox containing the headshot, or None if loading fails
     """
     try:
-        # Get asset manager
         manager = get_asset_manager()
-        pil_image = manager.get_headshot(player_id)
+        pil_image = manager.get_headshot(player_id, id_type=id_type, size=size)
+        if image_transform is not None:
+            pil_image = apply_transform(pil_image, image_transform)
 
-        # Convert PIL to numpy array
+        if size_inches is not None:
+            fig_dpi = ax.figure.dpi if ax.figure is not None else 100.0
+            zoom = compute_offset_zoom(pil_image, fig_dpi, size_inches, mode=size_mode)
+        else:
+            zoom = width * 10
+
         image_array = np.array(pil_image)
-
-        # Calculate zoom
-        zoom = width * 10
-
-        # Create OffsetImage
         offset_image = OffsetImage(image_array, zoom=zoom)
-
-        # Create AnnotationBbox
         ab = AnnotationBbox(offset_image, (x, y), frameon=False, pad=0, **kwargs)
-
-        # Add to axes
         ax.add_artist(ab)
-
         return ab
 
     except Exception:
@@ -630,7 +719,7 @@ def add_nfl_league_averages(
         season: NFL season (if None, uses most recent)
         **kwargs: Arguments passed to axhline/axvline
     """
-    # This would ideally pull from nfl_data_py or other data source
+    # This would ideally pull from nflreadpy or other data source
     # For now, we'll use some common NFL averages
 
     league_averages = {
@@ -827,7 +916,7 @@ def add_image_from_path(
         # Calculate position adjustments for hjust/vjust
         # These adjust the position based on justification
         x_offset = (hjust - 0.5) * width
-        y_offset = (vjust - 0.5) * (height if height else width)
+        y_offset = (vjust - 0.5) * (height or width)
 
         adjusted_x = x + x_offset
         adjusted_y = y + y_offset

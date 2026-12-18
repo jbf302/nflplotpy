@@ -10,13 +10,13 @@ Features Demonstrated:
 - Team logo integration with matplotlib plots
 - NFL color palettes and team branding
 - High-level plotting functions for quick visualizations
-- Integration with real NFL data from nfl_data_py
+- Integration with real NFL data from nflreadpy
 - Asset management and caching system
 - Multiple visualization backends (matplotlib, plotly)
 
 Requirements:
 - nflplotpy (included in this repository)
-- nfl_data_py for real NFL data
+- nflreadpy for real NFL data
 - matplotlib for plotting
 - pandas for data manipulation
 - numpy for sample data generation
@@ -34,13 +34,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 from datetime import datetime
 
-# Import nflplotpy and nfl_data_py
+# Import nflplotpy and nflreadpy
 import sys
 import os
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", ".."))
 import nflplotpy as nflplot
-import nfl_data_py as nfl
+import nflreadpy as nfl
 
 # Set up matplotlib for better plots
 plt.style.use("default")
@@ -327,7 +327,8 @@ def demo_with_real_nfl_data():
     try:
         # Load actual 2024 NFL data
         print("Loading 2024 play-by-play data...")
-        pbp = nfl.import_pbp_data([2024])
+        from nflplotpy.core.nfl_data_integration import _to_pandas
+        pbp = _to_pandas(nfl.load_pbp(2026))
 
         # Filter for regular season
         pbp_reg = pbp[pbp["season_type"] == "REG"]
@@ -377,7 +378,7 @@ def demo_with_real_nfl_data():
     except Exception as e:
         print(f"Error loading real data: {e}")
         print(
-            "This is expected if you don't have internet connection or nfl_data_py setup"
+            "This is expected if you don't have internet connection or nflreadpy setup"
         )
 
 

@@ -6,7 +6,7 @@ This script validates the accuracy of player ID lookups and headshot matching
 to ensure we're displaying the correct player photos.
 
 Requirements:
-- nflplotpy with nfl_data_py integration
+- nflplotpy with nflreadpy integration
 """
 
 import warnings
@@ -20,12 +20,12 @@ from PIL import Image
 import matplotlib.pyplot as plt
 
 try:
-    import nfl_data_py as nfl
+    import nflreadpy as nfl
 
     NFL_DATA_AVAILABLE = True
 except ImportError:
     NFL_DATA_AVAILABLE = False
-    print("nfl_data_py not available. Please install for full validation.")
+    print("nflreadpy not available. Please install for full validation.")
 
 from nflplotpy.core.urls import (
     get_player_info_by_id,
@@ -109,13 +109,14 @@ def validate_2024_qb_ids():
     print("=" * 40)
 
     if not NFL_DATA_AVAILABLE:
-        print("⚠️  nfl_data_py not available - skipping real data validation")
+        print("⚠️  nflreadpy not available - skipping real data validation")
         return pd.DataFrame()
 
     try:
         # Load 2024 play-by-play data
         print("Loading 2024 play-by-play data...")
-        pbp_data = nfl.import_pbp_data([2024])
+        from nflplotpy.core.nfl_data_integration import _to_pandas
+        pbp_data = _to_pandas(nfl.load_pbp(2026))
 
         # Get top QBs by attempts
         qb_data = pbp_data[

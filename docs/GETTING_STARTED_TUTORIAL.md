@@ -24,14 +24,14 @@ By the end of this tutorial, you'll know how to:
 
 ### Basic Installation
 ```bash
-pip install nflplotpy
+pip install git+https://github.com/jbf302/nflplotpy.git
 ```
 
 ### Full Installation (Recommended)
 ```bash
-pip install nflplotpy[all]
+pip install "nflplotpy[all] @ git+https://github.com/jbf302/nflplotpy.git"
 ```
-This includes plotly for interactive charts and nfl_data_py for real NFL data.
+This includes plotly for interactive charts and nflreadpy for real NFL data.
 
 ### Verify Installation
 ```python
@@ -296,7 +296,7 @@ print("✅ Saved interactive NFL analysis!")
 Let's add player headshots to our analysis:
 
 ```python
-# Sample QB data (you can use real data with nfl_data_py)
+# Sample QB data (you can use real data with nflreadpy)
 qb_data = pd.DataFrame({
     'player': ['Patrick Mahomes', 'Josh Allen', 'Joe Burrow'],
     'team': ['KC', 'BUF', 'CIN'],
@@ -398,7 +398,7 @@ fig.show()
 
 Now that you've mastered the basics, try these advanced features:
 
-1. **Real NFL Data**: Install `nfl_data_py` and use actual game data
+1. **Real NFL Data**: Install `nflreadpy` and use actual game data
 2. **Advanced Styling**: Explore custom color palettes and themes  
 3. **Complex Tables**: Combine logos, headshots, and wordmarks
 4. **Statistical Analysis**: Add regression lines and confidence bands

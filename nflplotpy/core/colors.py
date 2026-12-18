@@ -2,10 +2,30 @@
 
 from __future__ import annotations
 
-import matplotlib.colors as mcolors
+from typing import TYPE_CHECKING
 
-# NFL team colors based on nflverse data
-# Source: https://raw.githubusercontent.com/leesharpe/nfldata/master/data/teamcolors.csv
+if TYPE_CHECKING:
+    import matplotlib.colors as mcolors
+
+
+def _hex_to_rgb_unit(hex_color: str) -> tuple[float, float, float]:
+    cleaned = hex_color.strip().lstrip("#")
+    if len(cleaned) == 3:
+        cleaned = "".join(ch * 2 for ch in cleaned)
+    return (
+        int(cleaned[0:2], 16) / 255.0,
+        int(cleaned[2:4], 16) / 255.0,
+        int(cleaned[4:6], 16) / 255.0,
+    )
+
+
+def _rgb_unit_to_hex(rgb: tuple[float, float, float]) -> str:
+    r, g, b = (max(0, min(255, round(c * 255.0))) for c in rgb)
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+# NFL team colors synced with official nflverse teams_colors_logos dataset
+# Derived from nflreadpy load_teams()
 NFL_TEAM_COLORS: dict[str, dict[str, str]] = {
     "ARI": {
         "primary": "#97233f",
@@ -27,201 +47,207 @@ NFL_TEAM_COLORS: dict[str, dict[str, str]] = {
     },
     "BAL": {
         "primary": "#241773",
-        "secondary": "#000000",
-        "tertiary": "#9E7C0C",
+        "secondary": "#9e7c0c",
+        "tertiary": "#9e7c0c",
         "quaternary": "#c60c30",
     },
     "BLT": {
         "primary": "#241773",
-        "secondary": "#000000",
-        "tertiary": "#9E7C0C",
+        "secondary": "#9e7c0c",
+        "tertiary": "#9e7c0c",
         "quaternary": "#c60c30",
     },
     "BUF": {
         "primary": "#00338d",
         "secondary": "#c60c30",
-        "tertiary": "#ffffff",
-        "quaternary": "#c60c30",
+        "tertiary": "#0c2e82",
+        "quaternary": "#d50a0a",
     },
     "CAR": {
         "primary": "#0085ca",
-        "secondary": "#101820",
+        "secondary": "#000000",
         "tertiary": "#bfc0bf",
-        "quaternary": "#bfc0bf",
+        "quaternary": "#0085ca",
     },
     "CHI": {
         "primary": "#0b162a",
-        "secondary": "#c83803",
-        "tertiary": "#ffffff",
-        "quaternary": "#c83803",
+        "secondary": "#e64100",
+        "tertiary": "#0b162a",
+        "quaternary": "#e64100",
     },
     "CIN": {
         "primary": "#fb4f14",
         "secondary": "#000000",
-        "tertiary": "#ffffff",
-        "quaternary": "#000000",
+        "tertiary": "#000000",
+        "quaternary": "#d32f1e",
     },
     "CLE": {
-        "primary": "#311d00",
-        "secondary": "#ff3c00",
-        "tertiary": "#ffffff",
-        "quaternary": "#ff3c00",
+        "primary": "#ff3c00",
+        "secondary": "#311d00",
+        "tertiary": "#a5acaf",
+        "quaternary": "#d32f1e",
     },
     "CLV": {
-        "primary": "#311d00",
-        "secondary": "#ff3c00",
-        "tertiary": "#ffffff",
-        "quaternary": "#ff3c00",
+        "primary": "#ff3c00",
+        "secondary": "#311d00",
+        "tertiary": "#a5acaf",
+        "quaternary": "#d32f1e",
     },
     "DAL": {
-        "primary": "#041e42",
-        "secondary": "#869397",
-        "tertiary": "#ffffff",
-        "quaternary": "#00338d",
+        "primary": "#002244",
+        "secondary": "#b0b7bc",
+        "tertiary": "#acc0c6",
+        "quaternary": "#a5acaf",
     },
     "DEN": {
-        "primary": "#fb4f14",
-        "secondary": "#002244",
-        "tertiary": "#ffffff",
-        "quaternary": "#002244",
+        "primary": "#002244",
+        "secondary": "#fb4f14",
+        "tertiary": "#00234c",
+        "quaternary": "#ff5200",
     },
     "DET": {
         "primary": "#0076b6",
         "secondary": "#b0b7bc",
         "tertiary": "#000000",
-        "quaternary": "#ffffff",
+        "quaternary": "#004e89",
     },
     "GB": {
         "primary": "#203731",
         "secondary": "#ffb612",
-        "tertiary": "#ffffff",
-        "quaternary": "#ffb612",
+        "tertiary": "#1c2d25",
+        "quaternary": "#eead1e",
     },
     "GNB": {
         "primary": "#203731",
         "secondary": "#ffb612",
-        "tertiary": "#ffffff",
-        "quaternary": "#ffb612",
+        "tertiary": "#1c2d25",
+        "quaternary": "#eead1e",
     },
     "HOU": {
         "primary": "#03202f",
         "secondary": "#a71930",
-        "tertiary": "#ffffff",
-        "quaternary": "#a71930",
+        "tertiary": "#00071c",
+        "quaternary": "#a30d2d",
     },
     "HST": {
         "primary": "#03202f",
         "secondary": "#a71930",
-        "tertiary": "#ffffff",
-        "quaternary": "#a71930",
+        "tertiary": "#00071c",
+        "quaternary": "#a30d2d",
     },
     "IND": {
         "primary": "#002c5f",
-        "secondary": "#a2aaad",
-        "tertiary": "#ffffff",
-        "quaternary": "#a2aaad",
+        "secondary": "#a5acaf",
+        "tertiary": "#013369",
+        "quaternary": "#9ba1a2",
     },
     "JAC": {
         "primary": "#006778",
-        "secondary": "#9f792c",
-        "tertiary": "#000000",
+        "secondary": "#000000",
+        "tertiary": "#9f792c",
         "quaternary": "#d7a22a",
     },
     "JAX": {
         "primary": "#006778",
-        "secondary": "#9f792c",
-        "tertiary": "#000000",
+        "secondary": "#000000",
+        "tertiary": "#9f792c",
         "quaternary": "#d7a22a",
-    },
-    "KC": {
-        "primary": "#e31837",
-        "secondary": "#ffb612",
-        "tertiary": "#ffffff",
-        "quaternary": "#ffb612",
     },
     "KAN": {
         "primary": "#e31837",
         "secondary": "#ffb612",
-        "tertiary": "#ffffff",
-        "quaternary": "#ffb612",
+        "tertiary": "#000000",
+        "quaternary": "#e31837",
+    },
+    "KC": {
+        "primary": "#e31837",
+        "secondary": "#ffb612",
+        "tertiary": "#000000",
+        "quaternary": "#e31837",
     },
     "LA": {
         "primary": "#003594",
-        "secondary": "#ffa300",
-        "tertiary": "#ffffff",
-        "quaternary": "#ff8200",
+        "secondary": "#ffd100",
+        "tertiary": "#001532",
+        "quaternary": "#af925d",
     },
     "LAC": {
-        "primary": "#0080c6",
+        "primary": "#007bc7",
         "secondary": "#ffc20e",
-        "tertiary": "#ffffff",
-        "quaternary": "#002a5e",
+        "tertiary": "#ffb612",
+        "quaternary": "#001532",
     },
     "LAR": {
         "primary": "#003594",
-        "secondary": "#ffa300",
-        "tertiary": "#ffffff",
-        "quaternary": "#ff8200",
+        "secondary": "#ffd100",
+        "tertiary": "#001532",
+        "quaternary": "#af925d",
     },
     "LV": {
         "primary": "#000000",
         "secondary": "#a5acaf",
-        "tertiary": "#ffffff",
-        "quaternary": "#a5acaf",
+        "tertiary": "#a6aeb0",
+        "quaternary": "#000000",
     },
     "LVR": {
         "primary": "#000000",
         "secondary": "#a5acaf",
-        "tertiary": "#ffffff",
-        "quaternary": "#a5acaf",
+        "tertiary": "#a6aeb0",
+        "quaternary": "#000000",
     },
     "MIA": {
         "primary": "#008e97",
-        "secondary": "#fc4c02",
+        "secondary": "#f58220",
         "tertiary": "#005778",
-        "quaternary": "#fc4c02",
+        "quaternary": "#008e97",
     },
     "MIN": {
         "primary": "#4f2683",
         "secondary": "#ffc62f",
-        "tertiary": "#ffffff",
-        "quaternary": "#ffc62f",
+        "tertiary": "#e9bf9b",
+        "quaternary": "#000000",
     },
     "NE": {
         "primary": "#002244",
         "secondary": "#c60c30",
         "tertiary": "#b0b7bc",
-        "quaternary": "#002244",
+        "quaternary": "#001532",
     },
     "NO": {
         "primary": "#d3bc8d",
-        "secondary": "#101820",
-        "tertiary": "#ffffff",
-        "quaternary": "#101820",
+        "secondary": "#000000",
+        "tertiary": "#9f8958",
+        "quaternary": "#000000",
+    },
+    "NOR": {
+        "primary": "#d3bc8d",
+        "secondary": "#000000",
+        "tertiary": "#9f8958",
+        "quaternary": "#000000",
     },
     "NOS": {
         "primary": "#d3bc8d",
-        "secondary": "#101820",
-        "tertiary": "#ffffff",
-        "quaternary": "#101820",
+        "secondary": "#000000",
+        "tertiary": "#9f8958",
+        "quaternary": "#000000",
     },
     "NYG": {
         "primary": "#0b2265",
         "secondary": "#a71930",
         "tertiary": "#a5acaf",
-        "quaternary": "#a71930",
+        "quaternary": "#012352",
     },
     "NYJ": {
-        "primary": "#125740",
-        "secondary": "#ffffff",
-        "tertiary": "#000000",
-        "quaternary": "#ffffff",
+        "primary": "#003f2d",
+        "secondary": "#000000",
+        "tertiary": "#ffffff",
+        "quaternary": "#000000",
     },
     "OAK": {
         "primary": "#000000",
         "secondary": "#a5acaf",
-        "tertiary": "#ffffff",
-        "quaternary": "#a5acaf",
+        "tertiary": "#a6aeb0",
+        "quaternary": "#000000",
     },
     "PHI": {
         "primary": "#004c54",
@@ -230,67 +256,67 @@ NFL_TEAM_COLORS: dict[str, dict[str, str]] = {
         "quaternary": "#000000",
     },
     "PIT": {
-        "primary": "#ffb612",
-        "secondary": "#101820",
-        "tertiary": "#ffffff",
-        "quaternary": "#c60c30",
+        "primary": "#000000",
+        "secondary": "#ffb612",
+        "tertiary": "#c60c30",
+        "quaternary": "#00539b",
     },
     "SD": {
-        "primary": "#0080c6",
+        "primary": "#007bc7",
         "secondary": "#ffc20e",
-        "tertiary": "#ffffff",
-        "quaternary": "#002a5e",
+        "tertiary": "#ffb612",
+        "quaternary": "#001532",
     },
     "SDG": {
-        "primary": "#0080c6",
+        "primary": "#007bc7",
         "secondary": "#ffc20e",
-        "tertiary": "#ffffff",
-        "quaternary": "#002a5e",
+        "tertiary": "#ffb612",
+        "quaternary": "#001532",
     },
     "SEA": {
         "primary": "#002244",
         "secondary": "#69be28",
         "tertiary": "#a5acaf",
-        "quaternary": "#69be28",
+        "quaternary": "#001532",
     },
     "SF": {
         "primary": "#aa0000",
         "secondary": "#b3995d",
-        "tertiary": "#ffffff",
-        "quaternary": "#b3995d",
+        "tertiary": "#000000",
+        "quaternary": "#a5acaf",
     },
     "SFO": {
         "primary": "#aa0000",
         "secondary": "#b3995d",
-        "tertiary": "#ffffff",
-        "quaternary": "#b3995d",
+        "tertiary": "#000000",
+        "quaternary": "#a5acaf",
     },
     "STL": {
         "primary": "#003594",
-        "secondary": "#ffa300",
-        "tertiary": "#ffffff",
-        "quaternary": "#ff8200",
+        "secondary": "#ffd100",
+        "tertiary": "#001532",
+        "quaternary": "#af925d",
     },
     "TB": {
-        "primary": "#d50a0a",
-        "secondary": "#ff7900",
-        "tertiary": "#0a0a08",
-        "quaternary": "#b1babf",
+        "primary": "#a71930",
+        "secondary": "#322f2b",
+        "tertiary": "#000000",
+        "quaternary": "#ff7900",
     },
     "TEN": {
-        "primary": "#0c2340",
-        "secondary": "#4b92db",
-        "tertiary": "#c8102e",
-        "quaternary": "#a5acaf",
+        "primary": "#4495d2",
+        "secondary": "#d50a0a",
+        "tertiary": "#ffffff",
+        "quaternary": "#d50a0a",
     },
     "WAS": {
-        "primary": "#773141",
+        "primary": "#5a1414",
         "secondary": "#ffb612",
         "tertiary": "#000000",
         "quaternary": "#5b2b2f",
     },
     "WSH": {
-        "primary": "#773141",
+        "primary": "#5a1414",
         "secondary": "#ffb612",
         "tertiary": "#000000",
         "quaternary": "#5b2b2f",
@@ -388,15 +414,19 @@ class NFLColorPalette:
         color2 = self.get_team_colors(team2, color_type)
 
         # Convert to RGB
-        rgb1 = mcolors.hex2color(color1)
-        rgb2 = mcolors.hex2color(color2)
+        rgb1 = _hex_to_rgb_unit(color1)
+        rgb2 = _hex_to_rgb_unit(color2)
 
         # Create gradient
         gradient_colors = []
         for i in range(n_colors):
-            ratio = i / (n_colors - 1)
-            rgb = tuple(rgb1[j] * (1 - ratio) + rgb2[j] * ratio for j in range(3))
-            gradient_colors.append(mcolors.rgb2hex(rgb))
+            ratio = i / (n_colors - 1) if n_colors > 1 else 0.0
+            rgb = (
+                rgb1[0] * (1 - ratio) + rgb2[0] * ratio,
+                rgb1[1] * (1 - ratio) + rgb2[1] * ratio,
+                rgb1[2] * (1 - ratio) + rgb2[2] * ratio,
+            )
+            gradient_colors.append(_rgb_unit_to_hex(rgb))
 
         return gradient_colors
 
@@ -436,18 +466,18 @@ class NFLColorPalette:
 
         Note:
             This is a simplified implementation. Real implementation would
-            need to load division mappings from nfl_data_py.
+            need to load division mappings from nflreadpy.
         """
         # Simplified division mappings - in production, load from data
         divisions = {
             "AFC EAST": ["BUF", "MIA", "NE", "NYJ"],
             "AFC NORTH": ["BAL", "CIN", "CLE", "PIT"],
-            "AFC SOUTH": ["HOU", "IND", "JAC", "TEN"],
+            "AFC SOUTH": ["HOU", "IND", "JAX", "TEN"],
             "AFC WEST": ["DEN", "KC", "LV", "LAC"],
             "NFC EAST": ["DAL", "NYG", "PHI", "WAS"],
             "NFC NORTH": ["CHI", "DET", "GB", "MIN"],
             "NFC SOUTH": ["ATL", "CAR", "NO", "TB"],
-            "NFC WEST": ["ARI", "LAR", "SEA", "SF"],
+            "NFC WEST": ["ARI", "LA", "SEA", "SF"],
         }
 
         division = division.upper()
@@ -472,7 +502,7 @@ class NFLColorPalette:
         primary_color = self.get_team_colors(team, "primary")
 
         # Convert to RGB for luminance calculation
-        rgb = mcolors.hex2color(primary_color)
+        rgb = _hex_to_rgb_unit(primary_color)
 
         # Calculate relative luminance (simplified)
         luminance = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
@@ -500,6 +530,8 @@ class NFLColorPalette:
         Returns:
             matplotlib ListedColormap
         """
+        import matplotlib.colors as mcolors
+
         colors = self.create_team_palette(teams, color_type)
         return mcolors.ListedColormap(colors, name=name)
 

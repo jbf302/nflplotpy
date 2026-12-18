@@ -4,13 +4,25 @@ from __future__ import annotations
 
 import base64
 from io import BytesIO
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import plotly.graph_objects as go
 
 from nflplotpy.core.colors import get_team_colors
 from nflplotpy.core.logos import get_asset_manager, get_team_logo
+from nflplotpy.core.registry import get_team_registry
+from nflplotpy.core.transforms import (
+    ImageTransform,
+    apply_transform,
+    create_spotlight_transforms,
+)
 from nflplotpy.core.utils import validate_teams
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+_DATA_URI_CACHE: dict[str, str] = {}
 
 
 def _raise_file_not_found(image_path) -> None:
@@ -19,12 +31,17 @@ def _raise_file_not_found(image_path) -> None:
     raise FileNotFoundError(msg)
 
 
-def _pil_to_base64(pil_image) -> str:
-    """Convert PIL image to base64 string for plotly."""
+def _pil_to_base64(pil_image, *, cache_key: str | None = None) -> str:
+    """Convert PIL image to a PNG data URI, with optional deduplication cache."""
+    if cache_key is not None and cache_key in _DATA_URI_CACHE:
+        return _DATA_URI_CACHE[cache_key]
     buffer = BytesIO()
     pil_image.save(buffer, format="PNG")
-    img_str = base64.b64encode(buffer.getvalue()).decode()
-    return f"data:image/png;base64,{img_str}"
+    img_str = base64.b64encode(buffer.getvalue()).decode("ascii")
+    uri = f"data:image/png;base64,{img_str}"
+    if cache_key is not None and len(_DATA_URI_CACHE) < 512:
+        _DATA_URI_CACHE[cache_key] = uri
+    return uri
 
 
 def add_nfl_logo_trace(
@@ -35,51 +52,97 @@ def add_nfl_logo_trace(
     size: float = 0.1,
     opacity: float = 1.0,
     layer: str = "above",
+    *,
+    source_mode: str = "auto",
+    transform: ImageTransform | None = None,
+    hover_text: str | None = None,
+    hovertemplate: str | None = None,
     **kwargs,
 ) -> go.Figure:
-    """Add NFL team logo as image to plotly figure.
+    """Add NFL team logo as an image to a Plotly figure.
 
     Args:
         fig: Plotly figure
         team: Team abbreviation
         x: X position (in data coordinates)
         y: Y position (in data coordinates)
-        size: Logo size (relative to plot)
+        size: Logo size (in data coordinates unless overridden via kwargs)
         opacity: Logo opacity (0-1)
         layer: Image layer ('above', 'below')
-        **kwargs: Additional arguments
+        source_mode: ``"url"`` embeds the image URL directly, ``"base64"`` embeds
+            a deduplicated PNG data URI, and ``"auto"`` uses ``"url"`` when no
+            pixel-level transform is requested and ``"base64"`` otherwise.
+        transform: Optional :class:`~nflplotpy.core.transforms.ImageTransform`
+        hover_text: Optional hover text (adds a transparent marker when provided)
+        hovertemplate: Optional custom Plotly hovertemplate
+        **kwargs: Additional arguments forwarded to ``fig.add_layout_image``
 
     Returns:
         Updated plotly figure
     """
-    # Validate team
     validate_teams(team)
 
     try:
-        # Get logo image
-        pil_image = get_team_logo(team)
-
-        # Convert to base64
-        img_base64 = _pil_to_base64(pil_image)
-
-        # Add image to layout
-        fig.add_layout_image(
-            dict(
-                source=img_base64,
-                xref="x",
-                yref="y",
-                x=x,
-                y=y,
-                sizex=size,
-                sizey=size,
-                sizing="contain",
-                opacity=opacity,
-                layer=layer,
-                xanchor="center",
-                yanchor="middle",
-                **kwargs,
-            )
+        needs_pixels = transform is not None and (
+            transform.grayscale
+            or (transform.tint and transform.tint_strength > 0)
+            or transform.circle_crop
+            or (transform.border_color and transform.border_width > 0)
+            or transform.badge is not None
+            or transform.trim_transparent
         )
+        effective_mode = source_mode
+        if effective_mode == "auto":
+            effective_mode = "base64" if needs_pixels else "url"
+
+        effective_opacity = opacity * (
+            transform.alpha if transform is not None else 1.0
+        )
+
+        if effective_mode == "url" and not needs_pixels:
+            source = get_team_registry().logo_url(team)
+        else:
+            pil_image = get_team_logo(team)
+            if transform is not None:
+                pil_image = apply_transform(pil_image, transform)
+                effective_opacity = opacity
+            cache_key = (
+                f"logo:{team.upper()}"
+                if (transform is None or transform.is_identity())
+                else None
+            )
+            source = _pil_to_base64(pil_image, cache_key=cache_key)
+
+        fig.add_layout_image(
+            {
+                "source": source,
+                "xref": "x",
+                "yref": "y",
+                "x": x,
+                "y": y,
+                "sizex": size,
+                "sizey": size,
+                "sizing": "contain",
+                "opacity": effective_opacity,
+                "layer": layer,
+                "xanchor": "center",
+                "yanchor": "middle",
+                **kwargs,
+            }
+        )
+
+        if hover_text is not None or hovertemplate is not None:
+            fig.add_trace(
+                go.Scatter(
+                    x=[x],
+                    y=[y],
+                    mode="markers",
+                    marker={"size": 24, "color": "rgba(0,0,0,0)", "line": {"width": 0}},
+                    text=[hover_text or team],
+                    hovertemplate=hovertemplate or "%{text}<extra></extra>",
+                    showlegend=False,
+                )
+            )
 
         return fig
 
@@ -93,9 +156,19 @@ def add_nfl_logos_trace(
     x: list[float] | np.ndarray,
     y: list[float] | np.ndarray,
     size: float = 0.1,
+    *,
+    source_mode: str = "auto",
+    transform: ImageTransform | None = None,
+    highlight: Iterable[str] | None = None,
+    dim_alpha: float = 0.25,
+    dim_grayscale: bool = True,
+    hover_texts: list[str] | None = None,
+    hovertemplate: str | None = None,
+    customdata: Any = None,
+    add_hover_trace: bool = False,
     **kwargs,
 ) -> go.Figure:
-    """Add multiple NFL team logos to plotly figure.
+    """Add multiple NFL team logos to a Plotly figure with optional hover & spotlight.
 
     Args:
         fig: Plotly figure
@@ -103,20 +176,74 @@ def add_nfl_logos_trace(
         x: X positions
         y: Y positions
         size: Logo size for all logos
-        **kwargs: Additional arguments
+        source_mode: ``"auto"``, ``"url"``, or ``"base64"``
+        transform: Optional base :class:`ImageTransform`
+        highlight: Optional team abbreviations to spotlight
+        dim_alpha: Opacity multiplier for non-highlighted teams
+        dim_grayscale: Grayscale non-highlighted teams when ``highlight`` is set
+        hover_texts: Optional per-team hover labels (enables a single transparent
+            ``go.Scatter`` hover trace automatically)
+        hovertemplate: Optional Plotly hovertemplate for the hover trace
+        customdata: Optional customdata array attached to the hover trace
+        add_hover_trace: Force-add a transparent hover/autoscaling trace even if
+            ``hover_texts`` is not supplied
+        **kwargs: Additional arguments forwarded to :func:`add_nfl_logo_trace`
 
     Returns:
         Updated plotly figure
-
-    Raises:
-        ValueError: If arrays have different lengths
     """
     if len(teams) != len(x) or len(teams) != len(y):
         msg = "teams, x, and y must have the same length"
         raise ValueError(msg)
 
+    spotlight = (
+        create_spotlight_transforms(
+            teams,
+            highlight,
+            dim_alpha=dim_alpha,
+            dim_grayscale=dim_grayscale,
+            base_transform=transform,
+        )
+        if highlight is not None
+        else None
+    )
+
+    if add_hover_trace or hover_texts is not None or hovertemplate is not None:
+        labels = hover_texts if hover_texts is not None else list(teams)
+        default_tpl = (
+            "%{text}<extra></extra>"
+            if hover_texts is not None
+            else "<b>%{text}</b><br>X: %{x}<br>Y: %{y}<extra></extra>"
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=list(x),
+                y=list(y),
+                mode="markers",
+                marker={"size": 24, "color": "rgba(0,0,0,0)", "line": {"width": 0}},
+                text=labels,
+                customdata=customdata,
+                hovertemplate=hovertemplate or default_tpl,
+                showlegend=False,
+            )
+        )
+
     for team, xi, yi in zip(teams, x, y):
-        fig = add_nfl_logo_trace(fig, team, xi, yi, size=size, **kwargs)
+        item_transform = (
+            spotlight[team][0]
+            if spotlight is not None and team in spotlight
+            else transform
+        )
+        fig = add_nfl_logo_trace(
+            fig,
+            team,
+            xi,
+            yi,
+            size=size,
+            source_mode=source_mode,
+            transform=item_transform,
+            **kwargs,
+        )
 
     return fig
 

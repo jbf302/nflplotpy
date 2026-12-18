@@ -1,4 +1,4 @@
-# Advanced Features Guide - nflplotpy v2.0
+# Advanced Features Guide - nflplotpy
 
 This guide showcases the newest advanced features that achieve **full parity with R's nflplotR package**.
 

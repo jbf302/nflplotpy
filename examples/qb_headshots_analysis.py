@@ -10,7 +10,7 @@ a scatter plot analyzing quarterback performance metrics:
 Player headshots are displayed for each quarterback.
 
 Requirements:
-- nflplotpy[all] or nflplotpy with nfl_data_py installed
+- nflplotpy[all] or nflplotpy with nflreadpy installed
 - matplotlib
 """
 
@@ -23,12 +23,12 @@ import pandas as pd
 import numpy as np
 
 try:
-    import nfl_data_py as nfl
+    import nflreadpy as nfl
 
     NFL_DATA_AVAILABLE = True  # Try real data first
 except ImportError:
     NFL_DATA_AVAILABLE = False
-    print("nfl_data_py not available. Using sample data instead.")
+    print("nflreadpy not available. Using sample data instead.")
 
 import nflplotpy as nflplot
 from nflplotpy.matplotlib.elements import add_player_headshot
@@ -159,7 +159,8 @@ def load_qb_data():
 
     try:
         # Load play-by-play data for 2024
-        pbp_data = nfl.import_pbp_data([2024])
+        from nflplotpy.core.nfl_data_integration import _to_pandas
+        pbp_data = _to_pandas(nfl.load_pbp(2026))
 
         # Filter for QB plays and calculate EPA metrics
         qb_plays = pbp_data[

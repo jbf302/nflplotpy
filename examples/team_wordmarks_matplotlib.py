@@ -9,7 +9,7 @@ This script demonstrates proper wordmark integration using matplotlib:
 - Comprehensive hover-like annotations
 
 Requirements:
-- nflplotpy[all] or nflplotpy with matplotlib and nfl_data_py installed
+- nflplotpy[all] or nflplotpy with matplotlib and nflreadpy installed
 """
 
 import warnings
@@ -21,12 +21,12 @@ import pandas as pd
 import numpy as np
 
 try:
-    import nfl_data_py as nfl
+    import nflreadpy as nfl
 
     NFL_DATA_AVAILABLE = True
 except ImportError:
     NFL_DATA_AVAILABLE = False
-    print("nfl_data_py not available. Using sample data instead.")
+    print("nflreadpy not available. Using sample data instead.")
 
 import nflplotpy as nflplot
 from nflplotpy.matplotlib.elements import set_xlabel_with_wordmarks, add_team_wordmark
@@ -37,7 +37,7 @@ from nflplotpy.core.colors import get_team_colors
 def load_2024_team_data():
     """Load 2024 team performance data."""
 
-    # Team abbreviation mapping from nfl_data_py to nflplotpy
+    # Team abbreviation mapping from nflreadpy to nflplotpy
     TEAM_MAPPING = {
         "JAX": "JAC",  # Jacksonville
         "LA": "LAR",  # Los Angeles Rams (assuming LAR for LA)
@@ -107,7 +107,8 @@ def load_2024_team_data():
 
     try:
         # Load 2024 schedule data
-        schedule = nfl.import_schedules([2024])
+        from nflplotpy.core.nfl_data_integration import _to_pandas
+        schedule = _to_pandas(nfl.load_schedules(2026))
         completed_games = schedule[schedule["result"].notna()].copy()
 
         team_stats = []
